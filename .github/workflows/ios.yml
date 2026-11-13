@@ -1,0 +1,62 @@
+name: Lollipop iOS Build
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_call:
+    inputs:
+      channel:
+        type: string
+        default: stable
+      version:
+        type: string
+        default: ""
+      build_number:
+        type: string
+        default: "1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-build-${{ github.workflow }}-${{ github.ref }}-${{ inputs.channel || 'stable' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        sdk: [iphoneos, iphonesimulator]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: recursive
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check Swift style and settings regressions
+        run: |
+          xcrun swift-format lint --strict --recursive src/ios
+          xcrun clang-format --dry-run --Werror src/ios/Core/*.h src/ios/Core/*.mm src/audio_core/sdl2_input.*
+          bash tools/ios/test.sh
+          python3 tools/ios/audit_parity.py
+      - name: Build, verify, and package iOS
+        env:
+          IOS_SDK: ${{ matrix.sdk }}
+          LOLLIPOP_CHANNEL: ${{ inputs.channel || 'stable' }}
+          LOLLIPOP_VERSION: ${{ inputs.version }}
+          LOLLIPOP_BUILD_NUMBER: ${{ inputs.build_number || github.run_number }}
+          LOLLIPOP_BUNDLE_ID: ${{ vars.LOLLIPOP_BUNDLE_ID || 'io.github.lollipopflac.lollipop' }}
+          LOLLIPOP_SOURCE_URL: https://github.com/${{ github.repository }}
+          LOLLIPOP_SUPPORT_URL: ${{ vars.LOLLIPOP_SUPPORT_URL }}
+          LOLLIPOP_PRIVACY_URL: ${{ vars.LOLLIPOP_PRIVACY_URL }}
+          CMAKE_BUILD_PARALLEL_LEVEL: "3"
+        run: bash .ci/ios-build.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: lollipop-ios-${{ inputs.channel || 'stable' }}-${{ matrix.sdk }}
+          path: artifacts/*
+          if-no-files-found: error

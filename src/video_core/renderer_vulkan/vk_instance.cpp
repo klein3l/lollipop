@@ -144,10 +144,10 @@ Instance::Instance(Frontend::EmuWindow& window, u32 physical_device_index)
                               Settings::values.dump_command_buffers.GetValue())},
       debug_callback{CreateDebugCallback(*instance, debug_utils_supported)},
       physical_devices{instance->enumeratePhysicalDevices()} {
-    const std::size_t num_physical_devices = static_cast<u16>(physical_devices.size());
-    ASSERT_MSG(physical_device_index < num_physical_devices,
-               "Invalid physical device index {} provided when only {} devices exist",
-               physical_device_index, num_physical_devices);
+    if (physical_device_index >= physical_devices.size()) {
+        throw std::runtime_error(fmt::format("Vulkan device {} is unavailable ({} devices found).",
+                                             physical_device_index, physical_devices.size()));
+    }
 
     physical_device = physical_devices[physical_device_index];
     available_extensions = GetSupportedExtensions(physical_device);
@@ -159,7 +159,9 @@ Instance::Instance(Frontend::EmuWindow& window, u32 physical_device_index)
             VK_VERSION_MAJOR(properties.apiVersion), VK_VERSION_MINOR(properties.apiVersion)));
     }
 
-    CreateDevice();
+    if (!CreateDevice()) {
+        throw std::runtime_error("Vulkan device initialization failed.");
+    }
     CreateFormatTable();
     CollectToolingInfo();
     CreateCustomFormatTable();

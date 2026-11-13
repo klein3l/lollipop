@@ -233,3 +233,7 @@ endif()
 if (ENABLE_WEB_SERVICE)
     add_subdirectory(web_service)
 endif()
+
+if (ENABLE_IOS_FRONTEND)
+    add_subdirectory(ios)
+endif()

@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <limits>
+#include <stdexcept>
 #include "common/logging/log.h"
 #include "common/microprofile.h"
 #include "common/settings.h"
@@ -149,7 +150,7 @@ void Swapchain::FindPresentFormat() {
 
     // If there is a single undefined surface format, the device doesn't care, so we'll just use
     // RGBA.
-    if (formats[0].format == vk::Format::eUndefined) {
+    if (formats.size() == 1 && formats.front().format == vk::Format::eUndefined) {
         surface_format.format = vk::Format::eR8G8B8A8Unorm;
         surface_format.colorSpace = vk::ColorSpaceKHR::eSrgbNonlinear;
         return;
@@ -167,7 +168,7 @@ void Swapchain::FindPresentFormat() {
         return;
     }
 
-    UNREACHABLE_MSG("Unable to find required swapchain format!");
+    throw std::runtime_error("Vulkan could not find a supported presentation format.");
 }
 
 void Swapchain::SetPresentMode() {

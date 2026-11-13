@@ -51,6 +51,12 @@ struct BatteryState {
     bool charging = true;
 };
 
+using BatteryStateProvider = BatteryState (*)();
+
+/// Overrides SDL battery reporting for native frontends. The provider must be
+/// safe on emulation threads and remain valid until replaced; nullptr restores defaults.
+void SetSystemBatteryStateProvider(BatteryStateProvider provider);
+
 BatteryState GetSystemBatteryState();
 
 namespace Polling {

@@ -61,6 +61,11 @@ if(ENABLE_SDL2)
     target_compile_definitions(audio_core PRIVATE HAVE_SDL2)
 endif()
 
+if(ENABLE_IOS_FRONTEND)
+    target_sources(audio_core PRIVATE sdl2_input.cpp sdl2_input.h)
+    target_compile_definitions(audio_core PRIVATE HAVE_IOS_AUDIO_INPUT)
+endif()
+
 if(ENABLE_CUBEB)
     target_link_libraries(audio_core PRIVATE cubeb)
     target_compile_definitions(audio_core PUBLIC HAVE_CUBEB)

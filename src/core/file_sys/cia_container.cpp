@@ -84,6 +84,15 @@ Loader::ResultStatus CIAContainer::Load(FileUtil::IOFileBase* file) {
     if (result != Loader::ResultStatus::Success)
         return result;
 
+    const u64 file_size = file->GetSize();
+    const auto fits = [file_size](u64 offset, u64 size) {
+        return offset <= file_size && size <= file_size - offset;
+    };
+    if (!fits(GetTicketOffset(), cia_header.tik_size) ||
+        !fits(GetTitleMetadataOffset(), cia_header.tmd_size)) {
+        return Loader::ResultStatus::ErrorInvalidFormat;
+    }
+
     // Load Ticket
     std::vector<u8> ticket_data(cia_header.tik_size);
     file->Seek(GetTicketOffset(), SEEK_SET);
@@ -165,11 +174,11 @@ Loader::ResultStatus CIAContainer::Load(std::span<const u8> file_data) {
 }
 
 Loader::ResultStatus CIAContainer::LoadHeader(std::span<const u8> header_data, std::size_t offset) {
-    if (header_data.size() - offset < sizeof(CIAHeader)) {
+    if (offset > header_data.size() || header_data.size() - offset < sizeof(CIAHeader)) {
         return Loader::ResultStatus::Error;
     }
 
-    std::memcpy(&cia_header, header_data.data(), sizeof(CIAHeader));
+    std::memcpy(&cia_header, header_data.data() + offset, sizeof(CIAHeader));
     has_header = true;
 
     return Loader::ResultStatus::Success;

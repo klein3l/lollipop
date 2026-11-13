@@ -175,11 +175,16 @@ function(download_moltenvk)
     if (NOT EXISTS "${CMAKE_BINARY_DIR}/externals/MoltenVK")
         if (NOT EXISTS ${MOLTENVK_TAR})
             file(DOWNLOAD https://github.com/KhronosGroup/MoltenVK/releases/download/v1.4.1/MoltenVK-all.tar
-                ${MOLTENVK_TAR} SHOW_PROGRESS)
+                ${MOLTENVK_TAR} SHOW_PROGRESS TLS_VERIFY ON
+                EXPECTED_HASH SHA256=2c498bf8c98b88ba1e84c1f153403d4c1a8490c122d9e2a3df238b25d4e10557)
         endif()
 
+        file(SHA256 "${MOLTENVK_TAR}" moltenvk_checksum)
+        if (NOT moltenvk_checksum STREQUAL "2c498bf8c98b88ba1e84c1f153403d4c1a8490c122d9e2a3df238b25d4e10557")
+            message(FATAL_ERROR "Cached MoltenVK archive checksum does not match v1.4.1")
+        endif()
         execute_process(COMMAND ${CMAKE_COMMAND} -E tar xf "${MOLTENVK_TAR}"
-            WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/externals")
+            WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/externals" COMMAND_ERROR_IS_FATAL ANY)
     endif()
 endfunction()
 

@@ -3,6 +3,7 @@
 // Refer to the LICENSE.txt file included.
 
 #include <algorithm>
+#include <charconv>
 #include <cstddef>
 #include <cstring>
 #include <optional>
@@ -710,7 +711,7 @@ ResultVal<std::size_t> CIAFile::WriteContentData(u64 offset, std::size_t length,
             // or comes before the buffered data we have, so skip this content ID.
             // Content data must arrive in order: if the unwritten range starts before this
             // write, the bytes in between were never received, so skip it as well.
-            if (range_min > offset_max || range_min < offset) {
+            if (range_min >= offset_max || range_min < offset) {
                 continue;
             }
 
@@ -1126,6 +1127,9 @@ bool CIAFile::Close() {
         current_content_install_result.type = InstallResult::Type::NONE;
     }
 
+    // Close the last content stream before checking the installed files.
+    current_content_file.reset();
+
     bool complete;
 
     if (is_cancel || verification_failed) {
@@ -1150,7 +1154,6 @@ bool CIAFile::Close() {
             // Only delete the content folder as there may be user save data in the title folder.
             const std::string title_content_path =
                 GetTitlePath(media_type, container.GetTitleMetadata().GetTitleID()) + "content/";
-            current_content_file.reset();
             FileUtil::DeleteDirRecursively(title_content_path);
         }
         return true;
@@ -1484,41 +1487,75 @@ InstallStatus InstallCIA(const std::string& path,
         }
 
         FileSys::CIAContainer container;
-        if (container.Load(in_file.get()) == Loader::ResultStatus::Success) {
-            in_file->Seek(0, SEEK_SET);
-            Service::AM::CIAFile installFile(
-                Core::System::GetInstance(),
-                Service::AM::GetTitleMediaType(container.GetTitleMetadata().GetTitleID()));
+        // Check the metadata range before parsing it or changing any installed files.
+        std::array<u8, FileSys::CIA_HEADER_SIZE> header;
+        if (in_file->ReadBytes(header.data(), header.size()) != header.size() ||
+            container.LoadHeader(header) != Loader::ResultStatus::Success ||
+            container.GetHeader()->header_size < header.size() ||
+            container.GetContentOffset() > MAX_CIA_PRE_CONTENT_SIZE ||
+            !in_file->Seek(0, SEEK_SET)) {
+            return InstallStatus::ErrorInvalid;
+        }
 
-            if (container.GetTitleMetadata().HasEncryptedContent(container.GetHeader())) {
+        if (container.Load(in_file.get()) == Loader::ResultStatus::Success) {
+            const auto& tmd = container.GetTitleMetadata();
+            if (tmd.HasEncryptedContent(container.GetHeader())) {
                 LOG_ERROR(Service_AM, "File {} is encrypted! Aborting...", path);
                 return InstallStatus::ErrorEncrypted;
             }
 
-            std::vector<u8> buffer;
-            buffer.resize(0x10000);
-            auto file_size = in_file->GetSize();
+            const u64 file_size = in_file->GetSize();
+            u64 content_end = container.GetContentOffset();
+            if (content_end > file_size || tmd.GetContentCount() == 0 || HasOversizedContent(tmd)) {
+                return InstallStatus::ErrorInvalid;
+            }
+            for (std::size_t i = 0; i < tmd.GetContentCount(); ++i) {
+                const u64 size = container.GetContentSize(i);
+                if (size > file_size - content_end) {
+                    LOG_ERROR(Service_AM, "CIA {} is missing bytes for content {}", path, i);
+                    return InstallStatus::ErrorInvalid;
+                }
+                content_end += size;
+            }
+            if (content_end == container.GetContentOffset() || !in_file->Seek(0, SEEK_SET)) {
+                return InstallStatus::ErrorInvalid;
+            }
+
+            Service::AM::CIAFile installFile(Core::System::GetInstance(),
+                                             Service::AM::GetTitleMediaType(tmd.GetTitleID()));
+            std::vector<u8> buffer(0x10000);
             std::size_t total_bytes_read = 0;
-            while (total_bytes_read != file_size) {
-                std::size_t bytes_read = in_file->ReadBytes(buffer.data(), buffer.size());
+            while (total_bytes_read < file_size) {
+                const auto chunk_size = std::min<u64>(buffer.size(), file_size - total_bytes_read);
+                const std::size_t bytes_read = in_file->ReadBytes(buffer.data(), chunk_size);
+                if (bytes_read != chunk_size) {
+                    LOG_ERROR(Service_AM, "Could not read CIA {} at offset {}", path,
+                              total_bytes_read);
+                    return InstallStatus::ErrorAborted;
+                }
                 auto result = installFile.Write(static_cast<u64>(total_bytes_read), bytes_read,
                                                 true, false, static_cast<u8*>(buffer.data()));
 
-                if (update_callback) {
-                    update_callback(total_bytes_read, file_size);
-                }
                 if (result.Failed()) {
                     LOG_ERROR(Service_AM, "CIA file installation aborted with error code {:08x}",
                               result.Code().raw);
                     return InstallStatus::ErrorAborted;
                 }
                 total_bytes_read += bytes_read;
+                if (update_callback) {
+                    update_callback(total_bytes_read, file_size);
+                }
             }
             installFile.Close();
 
             InstallStatus install_res = InstallStatus::Success;
             for (auto result : installFile.GetInstallResults()) {
-                if (result.type != CIAFile::InstallResult::Type::APP || result.result.IsError()) {
+                if (result.result.IsError()) {
+                    LOG_ERROR(Service_AM, "CIA installation failed to write {}: {:08x}",
+                              result.install_full_path, result.result.raw);
+                    return InstallStatus::ErrorAborted;
+                }
+                if (result.type != CIAFile::InstallResult::Type::APP) {
                     continue;
                 }
 
@@ -1759,9 +1796,13 @@ std::string GetTitleMetadataPath(Service::FS::MediaType media_type, u64 tid, boo
         Common::SplitPath(entry.virtualName, nullptr, &filename_filename, &filename_extension);
 
         if (filename_extension == ".tmd") {
-            const u32 id = static_cast<u32>(std::stoul(filename_filename, nullptr, 16));
-            base_id = std::min(base_id, id);
-            update_id = std::max(update_id, id);
+            u32 id{};
+            const char* end = filename_filename.data() + filename_filename.size();
+            const auto result = std::from_chars(filename_filename.data(), end, id, 16);
+            if (result.ec == std::errc{} && result.ptr == end) {
+                base_id = std::min(base_id, id);
+                update_id = std::max(update_id, id);
+            }
         }
     }
 

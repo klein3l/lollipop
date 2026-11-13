@@ -85,12 +85,6 @@ add_library(video_core STATIC EXCLUDE_FROM_ALL
     shader/shader.h
     shader/shader_interpreter.cpp
     shader/shader_interpreter.h
-    shader/shader_jit.cpp
-    shader/shader_jit.h
-    shader/shader_jit_a64_compiler.cpp
-    shader/shader_jit_a64_compiler.h
-    shader/shader_jit_x64_compiler.cpp
-    shader/shader_jit_x64_compiler.h
     texture/etc1.cpp
     texture/etc1.h
     texture/texture_decode.cpp
@@ -99,6 +93,17 @@ add_library(video_core STATIC EXCLUDE_FROM_ALL
     video_core.cpp
     video_core.h
 )
+
+if (NOT ENABLE_IOS_FRONTEND)
+    target_sources(video_core PRIVATE
+        shader/shader_jit.cpp
+        shader/shader_jit.h
+        shader/shader_jit_a64_compiler.cpp
+        shader/shader_jit_a64_compiler.h
+        shader/shader_jit_x64_compiler.cpp
+        shader/shader_jit_x64_compiler.h)
+    target_compile_definitions(video_core PRIVATE ENABLE_SHADER_JIT)
+endif()
 
 if (ENABLE_SOFTWARE_RENDERER)
     target_sources(video_core PRIVATE

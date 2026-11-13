@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "https://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleDevelopmentRegion</key><string>en</string>
+    <key>CFBundleExecutable</key><string>${MACOSX_BUNDLE_EXECUTABLE_NAME}</string>
+    <key>CFBundleIdentifier</key><string>${MACOSX_BUNDLE_GUI_IDENTIFIER}</string>
+    <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+    <key>CFBundleName</key><string>${MACOSX_BUNDLE_BUNDLE_NAME}</string>
+    <key>CFBundleDisplayName</key><string>${lollipop_display_name}</string>
+    <key>CFBundleIcons</key>
+    <dict><key>CFBundlePrimaryIcon</key>
+        <dict><key>CFBundleIconFiles</key>
+            <array><string>AppIcon60x60</string></array>
+            <key>CFBundleIconName</key><string>AppIcon</string>
+        </dict>
+    </dict>
+    <key>CFBundleIcons~ipad</key>
+    <dict><key>CFBundlePrimaryIcon</key>
+        <dict><key>CFBundleIconFiles</key>
+            <array><string>AppIcon60x60</string><string>AppIcon76x76</string></array>
+            <key>CFBundleIconName</key><string>AppIcon</string>
+        </dict>
+    </dict>
+    <key>CFBundlePackageType</key><string>APPL</string>
+    <key>CFBundleShortVersionString</key><string>${MACOSX_BUNDLE_SHORT_VERSION_STRING}</string>
+    <key>CFBundleVersion</key><string>${MACOSX_BUNDLE_BUNDLE_VERSION}</string>
+    <key>LSRequiresIPhoneOS</key><true/>
+    <key>LollipopChannel</key><string>${LOLLIPOP_IOS_CHANNEL}</string>
+    <key>LollipopSourceURL</key><string>${LOLLIPOP_SOURCE_URL}</string>
+    <key>LollipopSupportURL</key><string>${LOLLIPOP_SUPPORT_URL}</string>
+    <key>LollipopPrivacyURL</key><string>${LOLLIPOP_PRIVACY_URL}</string>
+    <key>UIDeviceFamily</key><array><integer>1</integer><integer>2</integer></array>
+    <key>MinimumOSVersion</key><string>26.0</string>
+    <key>UIApplicationSceneManifest</key>
+    <dict>
+        <key>UIApplicationSupportsMultipleScenes</key><false/>
+        <key>UISceneConfigurations</key>
+        <dict>
+            <key>UIWindowSceneSessionRoleExternalDisplayNonInteractive</key>
+            <array><dict>
+                <key>UISceneConfigurationName</key><string>Lollipop External Display</string>
+                <key>UISceneClassName</key><string>UIWindowScene</string>
+                <key>UISceneDelegateClassName</key><string>LPExternalScene</string>
+            </dict></array>
+        </dict>
+    </dict>
+    <key>UILaunchScreen</key><dict/>
+    <key>UISupportedInterfaceOrientations</key>
+    <array>
+        <string>UIInterfaceOrientationPortrait</string>
+        <string>UIInterfaceOrientationLandscapeLeft</string>
+        <string>UIInterfaceOrientationLandscapeRight</string>
+    </array>
+    <key>UISupportedInterfaceOrientations~ipad</key>
+    <array>
+        <string>UIInterfaceOrientationPortrait</string>
+        <string>UIInterfaceOrientationPortraitUpsideDown</string>
+        <string>UIInterfaceOrientationLandscapeLeft</string>
+        <string>UIInterfaceOrientationLandscapeRight</string>
+    </array>
+    <key>UIFileSharingEnabled</key><true/>
+    <key>LSSupportsOpeningDocumentsInPlace</key><true/>
+    <key>NSLocalNetworkUsageDescription</key>
+    <string>Lollipop uses the local network to connect to your 3DS with Artic Base and to join or host multiplayer rooms.</string>
+    <key>NSCameraUsageDescription</key>
+    <string>Lollipop forwards the selected camera to games that use the Nintendo 3DS camera.</string>
+    <key>NSMicrophoneUsageDescription</key>
+    <string>Lollipop forwards microphone input to games that use the Nintendo 3DS microphone.</string>
+</dict>
+</plist>

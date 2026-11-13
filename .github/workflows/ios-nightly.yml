@@ -1,0 +1,86 @@
+name: Lollipop iOS Nightly
+
+on:
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lollipop-ios-nightly
+  cancel-in-progress: false
+
+jobs:
+  changes:
+    if: github.repository_owner != 'azahar-emu'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      should_build: ${{ steps.history.outputs.should_build }}
+    steps:
+      - name: Check for a successful nightly at this commit
+        id: history
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TARGET_SHA: ${{ github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          successful_runs="$(gh api --method GET \
+            "repos/$GH_REPO/actions/workflows/ios-nightly.yml/runs" \
+            -f head_sha="$TARGET_SHA" -f status=success -f per_page=1 \
+            --jq '.workflow_runs | if type == "array" then length else error("Invalid workflow history") end')"
+          case "$successful_runs" in
+            0)
+              echo "should_build=true" >> "$GITHUB_OUTPUT"
+              echo "No successful nightly for $TARGET_SHA; building." >> "$GITHUB_STEP_SUMMARY"
+              ;;
+            1)
+              echo "should_build=false" >> "$GITHUB_OUTPUT"
+              echo "Nightly already succeeded for $TARGET_SHA; skipping build and release." >> "$GITHUB_STEP_SUMMARY"
+              ;;
+            *)
+              echo "::error::Unexpected nightly history response."
+              exit 1
+              ;;
+          esac
+
+  build:
+    needs: changes
+    if: needs.changes.outputs.should_build == 'true'
+    uses: ./.github/workflows/ios.yml
+    with:
+      channel: nightly
+      build_number: "${{ github.run_number }}"
+
+  release:
+    needs: [changes, build]
+    if: needs.changes.outputs.should_build == 'true' && needs.build.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: lollipop-ios-nightly-*
+          path: artifacts
+          merge-multiple: true
+      - name: Publish a uniquely tagged nightly
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TARGET_SHA: ${{ github.sha }}
+          RUN_NUMBER: ${{ github.run_number }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          tag="lollipop-ios-nightly-$(date -u +%Y%m%d)-${RUN_NUMBER}-${RUN_ATTEMPT}"
+          gh release create "$tag" artifacts/* --target "$TARGET_SHA" \
+            --title "Lollipop iOS Nightly ${tag#lollipop-ios-nightly-}" \
+            --prerelease --latest=false \
+            --notes "Nightly iOS build. Installs as Lollipop Nightly with its own app ID. The IPA is unsigned and requires signing. Complete source and checksums are attached."

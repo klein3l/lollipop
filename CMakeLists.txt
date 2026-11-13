@@ -38,6 +38,10 @@ if (BSD STREQUAL "OpenBSD")
 endif()
 
 option(ENABLE_LIBRETRO "Build as a LibRetro core" OFF)
+cmake_dependent_option(ENABLE_IOS_FRONTEND "Build the native Lollipop iOS app" ON
+                       "IOS AND NOT ENABLE_LIBRETRO" OFF)
+cmake_dependent_option(ENABLE_DYNARMIC "Enable the Dynarmic CPU JIT" ON
+                       "NOT ENABLE_IOS_FRONTEND" OFF)
 
 # Some submodules like to pick their own default build type if not specified.
 # Make sure we default to Release build type always, unless the generator has custom types.
@@ -53,8 +57,11 @@ if (APPLE AND NOT ENABLE_LIBRETRO)
     set(CMAKE_CXX_ARCHIVE_FINISH "<CMAKE_RANLIB> -no_warning_for_no_symbols -c <TARGET>")
 
     if (IOS)
-        # Minimum iOS 14
-        set(CMAKE_OSX_DEPLOYMENT_TARGET "14.0")
+        if (ENABLE_IOS_FRONTEND)
+            set(CMAKE_OSX_DEPLOYMENT_TARGET "26.0")
+        else()
+            set(CMAKE_OSX_DEPLOYMENT_TARGET "14.0")
+        endif()
 
         # Enable searching CMAKE_PREFIX_PATH for bundled dependencies.
         set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY BOTH)
@@ -125,7 +132,7 @@ option(USE_SYSTEM_XXHASH "Use the system xxHash lib (instead of the bundled one)
 option(USE_SYSTEM_TEAKRA "Use system teakra lib (instead of the bundled one)" OFF)
 
 # Set bundled qt as dependent options.
-option(ENABLE_QT "Enable the Qt frontend" ON)
+cmake_dependent_option(ENABLE_QT "Enable the Qt frontend" ON "NOT IOS" OFF)
 option(ENABLE_QT_TRANSLATION "Enable translations for the Qt frontend" ON)
 option(ENABLE_QT_UPDATE_CHECKER "Enable built-in update checker for the Qt frontend" OFF)
 
@@ -134,13 +141,13 @@ CMAKE_DEPENDENT_OPTION(ENABLE_ROOM "Enable dedicated room functionality" ON "NOT
 CMAKE_DEPENDENT_OPTION(ENABLE_ROOM_STANDALONE "Enable generating a standalone dedicated room executable" ON "ENABLE_ROOM" OFF)
 
 option(ENABLE_WEB_SERVICE "Enable web services (telemetry, etc.)" ON)
-option(ENABLE_SCRIPTING "Enable RPC server for scripting" ON)
+cmake_dependent_option(ENABLE_SCRIPTING "Enable RPC server for scripting" ON "NOT ENABLE_IOS_FRONTEND" OFF)
 CMAKE_DEPENDENT_OPTION(ENABLE_SCRIPTING_SYNC "Run scripting RPC requests that access emulated state on the emulation thread, in sync with the core" ON "ENABLE_SCRIPTING" OFF)
 CMAKE_DEPENDENT_OPTION(ENABLE_FREECAM "Enable the free camera transform set through the RPC server" ${ENABLE_QT} "ENABLE_SCRIPTING" OFF)
-option(ENABLE_GDBSTUB "Enable GDB stub for emulated applications" ON)
+cmake_dependent_option(ENABLE_GDBSTUB "Enable GDB stub for emulated applications" ON "NOT ENABLE_IOS_FRONTEND" OFF)
 
 CMAKE_DEPENDENT_OPTION(ENABLE_CUBEB "Enables the cubeb audio backend" ON "NOT IOS" OFF)
-option(ENABLE_OPENAL "Enables the OpenAL audio backend" ON)
+cmake_dependent_option(ENABLE_OPENAL "Enables the OpenAL audio backend" ON "NOT ENABLE_IOS_FRONTEND" OFF)
 
 CMAKE_DEPENDENT_OPTION(ENABLE_LIBUSB "Enable libusb for GameCube Adapter support" ON "NOT IOS" OFF)
 
@@ -159,7 +166,8 @@ option(ENABLE_SSE42 "Enable SSE4.2 optimizations on x86_64" ON)
 
 option(ENABLE_DEVELOPER_OPTIONS "Enable functionality targeted at emulator developers" OFF)
 
-option(ENABLE_BUILTIN_KEYBLOB "Enable the inclusion of the default crypto keys blob" ON)
+cmake_dependent_option(ENABLE_BUILTIN_KEYBLOB "Enable the inclusion of the default crypto keys blob" ON
+                       "NOT ENABLE_IOS_FRONTEND" OFF)
 
 # Compile options
 CMAKE_DEPENDENT_OPTION(COMPILE_WITH_DWARF "Add DWARF debugging information" ${IS_DEBUG_BUILD} "MINGW" OFF)
@@ -464,7 +472,12 @@ if (APPLE)
         else()
             download_moltenvk()
             if (IOS)
-                set(MOLTENVK_RELATIVE_LIBPATH "static/MoltenVK.xcframework/ios-arm64/libMoltenVK.a")
+                if (CMAKE_OSX_SYSROOT MATCHES "[Ss]imulator")
+                    set(MOLTENVK_IOS_SLICE "ios-arm64_x86_64-simulator")
+                else()
+                    set(MOLTENVK_IOS_SLICE "ios-arm64")
+                endif()
+                set(MOLTENVK_RELATIVE_LIBPATH "static/MoltenVK.xcframework/${MOLTENVK_IOS_SLICE}/libMoltenVK.a")
             else()
                 set(MOLTENVK_RELATIVE_LIBPATH "dynamic/dylib/macOS/libMoltenVK.dylib")
             endif()
@@ -473,6 +486,10 @@ if (APPLE)
 
         message(STATUS "Using MoltenVK at ${MOLTENVK_LIBRARY}.")
         set(PLATFORM_LIBRARIES ${PLATFORM_LIBRARIES} ${MOLTENVK_LIBRARY})
+        if (IOS)
+            list(APPEND PLATFORM_LIBRARIES "-framework Metal" "-framework QuartzCore"
+                "-framework CoreGraphics" "-framework UIKit")
+        endif()
     endif()
 elseif (WIN32)
     set(PLATFORM_LIBRARIES winmm ws2_32)

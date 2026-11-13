@@ -129,7 +129,8 @@ RendererVulkan::RendererVulkan(Core::System& system, Pica::PicaCore& pica_,
     CompileShaders();
     BuildLayouts();
     BuildPipelines();
-    if (secondary_window) {
+    if (secondary_window && (window.GetWindowInfo().type != Frontend::WindowSystemType::IOSMetal ||
+                             secondary_window->GetWindowInfo().render_surface)) {
         secondary_present_window_ptr = std::make_unique<PresentWindow>(
             *secondary_window, instance, scheduler, IsLowRefreshRate());
     }
@@ -139,6 +140,9 @@ RendererVulkan::~RendererVulkan() {
     vk::Device device = instance.GetDevice();
     scheduler.Finish();
     main_present_window.WaitPresent();
+    if (secondary_present_window_ptr) {
+        secondary_present_window_ptr->WaitPresent();
+    }
     device.waitIdle();
 
     device.destroyShaderModule(present_vertex_shader);
@@ -1126,20 +1130,16 @@ void RendererVulkan::DrawCursor(const Layout::FramebufferLayout& layout) {
 void RendererVulkan::SwapBuffers() {
     system.perf_stats->StartSwap();
     screenRendered = false;
-#ifndef ANDROID
-    if (Settings::values.layout_option.GetValue() == Settings::LayoutOption::SeparateWindows) {
-        ASSERT(secondary_window);
-        secondaryWindowEnabled = true;
-    } else {
-        secondaryWindowEnabled = false;
-    }
-#endif
-
 #ifdef ANDROID
-    if (secondary_window) {
-        secondaryWindowEnabled = true;
+    secondaryWindowEnabled = secondary_window != nullptr;
+#else
+    if (render_window.GetWindowInfo().type == Frontend::WindowSystemType::IOSMetal) {
+        secondaryWindowEnabled =
+            secondary_window && secondary_window->GetWindowInfo().render_surface;
     } else {
-        secondaryWindowEnabled = false;
+        secondaryWindowEnabled =
+            Settings::values.layout_option.GetValue() == Settings::LayoutOption::SeparateWindows;
+        ASSERT(!secondaryWindowEnabled || secondary_window);
     }
 #endif
 
@@ -1148,9 +1148,7 @@ void RendererVulkan::SwapBuffers() {
     RenderScreenshot();
     isSecondaryWindow = false;
     RenderToWindow(main_present_window, layout, false);
-#ifndef ANDROID
-    if (Settings::values.layout_option.GetValue() == Settings::LayoutOption::SeparateWindows) {
-        ASSERT(secondary_window);
+    if (secondaryWindowEnabled) {
         const auto& secondary_layout = secondary_window->GetFramebufferLayout();
         if (!secondary_present_window_ptr) {
             secondary_present_window_ptr = std::make_unique<PresentWindow>(
@@ -1160,20 +1158,6 @@ void RendererVulkan::SwapBuffers() {
         RenderToWindow(*secondary_present_window_ptr, secondary_layout, false);
         secondary_window->PollEvents();
     }
-#endif
-
-#ifdef ANDROID
-    if (secondary_window) {
-        const auto& secondary_layout = secondary_window->GetFramebufferLayout();
-        if (!secondary_present_window_ptr) {
-            secondary_present_window_ptr = std::make_unique<PresentWindow>(
-                *secondary_window, instance, scheduler, IsLowRefreshRate());
-        }
-        isSecondaryWindow = true;
-        RenderToWindow(*secondary_present_window_ptr, secondary_layout, false);
-        secondary_window->PollEvents();
-    }
-#endif
     if (!screenRendered) {
         scheduler.Finish();
     }
@@ -1496,7 +1480,15 @@ bool RendererVulkan::TryRenderScreenshotWithHostMemory() {
 void RendererVulkan::NotifySurfaceChanged(bool is_second_window) {
     if (is_second_window) {
         if (secondary_present_window_ptr) {
-            secondary_present_window_ptr->NotifySurfaceChanged();
+            if (render_window.GetWindowInfo().type == Frontend::WindowSystemType::IOSMetal) {
+                scheduler.Finish();
+                main_present_window.WaitPresent();
+                secondary_present_window_ptr->WaitPresent();
+                instance.GetDevice().waitIdle();
+                secondary_present_window_ptr.reset();
+            } else {
+                secondary_present_window_ptr->NotifySurfaceChanged();
+            }
         }
     } else {
         main_present_window.NotifySurfaceChanged();

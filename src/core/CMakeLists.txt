@@ -551,7 +551,10 @@ if (ENABLE_FFMPEG)
     target_include_directories(citra_core PRIVATE ${FFMPEG_INCLUDE_DIRS})
 endif()
 
-if ("x86_64" IN_LIST ARCHITECTURE OR "arm64" IN_LIST ARCHITECTURE)
+target_sources(citra_core PRIVATE arm/dynarmic/arm_tick_counts.cpp arm/dynarmic/arm_tick_counts.h)
+
+if (ENABLE_DYNARMIC AND ("x86_64" IN_LIST ARCHITECTURE OR "arm64" IN_LIST ARCHITECTURE))
+    target_compile_definitions(citra_core PRIVATE ENABLE_DYNARMIC)
     target_sources(citra_core PRIVATE
         arm/dynarmic/arm_dynarmic.cpp
         arm/dynarmic/arm_dynarmic.h
@@ -559,8 +562,6 @@ if ("x86_64" IN_LIST ARCHITECTURE OR "arm64" IN_LIST ARCHITECTURE)
         arm/dynarmic/arm_dynarmic_cp15.h
         arm/dynarmic/arm_exclusive_monitor.cpp
         arm/dynarmic/arm_exclusive_monitor.h
-        arm/dynarmic/arm_tick_counts.cpp
-        arm/dynarmic/arm_tick_counts.h
     )
     target_link_libraries(citra_core PRIVATE dynarmic)
 endif()

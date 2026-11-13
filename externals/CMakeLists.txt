@@ -113,8 +113,8 @@ if ("arm64" IN_LIST ARCHITECTURE)
     endif()
 endif()
 
-# Dynarmic
-if ("x86_64" IN_LIST ARCHITECTURE OR "arm64" IN_LIST ARCHITECTURE)
+# Dynarmic is excluded from the interpreter-only iOS app.
+if (ENABLE_DYNARMIC AND ("x86_64" IN_LIST ARCHITECTURE OR "arm64" IN_LIST ARCHITECTURE))
     if(USE_SYSTEM_DYNARMIC)
         find_package(dynarmic REQUIRED)
         add_library(dynarmic INTERFACE)
@@ -130,6 +130,11 @@ if ("x86_64" IN_LIST ARCHITECTURE OR "arm64" IN_LIST ARCHITECTURE)
         set(DYNARMIC_USE_PRECOMPILED_HEADERS ${CITRA_USE_PRECOMPILED_HEADERS} CACHE BOOL "")
         add_subdirectory(dynarmic EXCLUDE_FROM_ALL)
     endif()
+endif()
+
+# Robin-map is also used by the core when Dynarmic is disabled.
+if (NOT TARGET tsl::robin_map)
+    add_subdirectory(dynarmic/externals/robin-map EXCLUDE_FROM_ALL)
 endif()
 
 # getopt

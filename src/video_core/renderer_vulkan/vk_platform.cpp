@@ -9,6 +9,7 @@
 #define VK_USE_PLATFORM_WIN32_KHR
 #elif defined(__APPLE__)
 #define VK_USE_PLATFORM_METAL_EXT
+#include <TargetConditionals.h>
 #else
 #define VK_USE_PLATFORM_WAYLAND_KHR
 #define VK_USE_PLATFORM_XLIB_KHR
@@ -24,6 +25,10 @@
 #include "common/settings.h"
 #include "core/frontend/emu_window.h"
 #include "video_core/renderer_vulkan/vk_platform.h"
+
+#if defined(__APPLE__) && TARGET_OS_IOS
+extern "C" VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL vkGetInstanceProcAddr(VkInstance, const char*);
+#endif
 
 namespace Vulkan {
 
@@ -105,7 +110,9 @@ std::shared_ptr<Common::DynamicLibrary> OpenLibrary(
     }
 #endif
     auto library = std::make_shared<Common::DynamicLibrary>();
-#ifdef __APPLE__
+#if defined(__APPLE__) && TARGET_OS_IOS
+    return library; // MoltenVK is linked into the application.
+#elif defined(__APPLE__)
     const std::string filename = Common::DynamicLibrary::GetLibraryName("vulkan");
     if (!library->Load(filename)) {
         // Fall back to directly loading bundled MoltenVK library.
@@ -170,16 +177,19 @@ vk::SurfaceKHR CreateSurface(vk::Instance instance, const Frontend::EmuWindow& e
         }
     }
 #elif defined(VK_USE_PLATFORM_METAL_EXT)
-    if (window_info.type == Frontend::WindowSystemType::MacOS) {
-        const vk::MetalSurfaceCreateInfoEXT macos_ci = {
+    if (window_info.type == Frontend::WindowSystemType::MacOS ||
+        window_info.type == Frontend::WindowSystemType::IOSMetal) {
+        if (!window_info.render_surface || !VULKAN_HPP_DEFAULT_DISPATCHER.vkCreateMetalSurfaceEXT) {
+            throw std::runtime_error("Vulkan Metal surface is unavailable.");
+        }
+        const vk::MetalSurfaceCreateInfoEXT metal_ci = {
             .pLayer = static_cast<const CAMetalLayer*>(window_info.render_surface),
         };
 
-        if ((res = instance.createMetalSurfaceEXT(&macos_ci, nullptr, &surface)) !=
+        if ((res = instance.createMetalSurfaceEXT(&metal_ci, nullptr, &surface)) !=
             vk::Result::eSuccess) {
-            LOG_CRITICAL(Render_Vulkan, "Failed to initialize MacOS surface: {}",
-                         vk::to_string(res));
-            UNREACHABLE();
+            throw std::runtime_error(
+                fmt::format("Failed to initialize Metal surface: {}", vk::to_string(res)));
         }
     }
 #elif defined(VK_USE_PLATFORM_ANDROID_KHR)
@@ -239,6 +249,7 @@ std::vector<const char*> GetInstanceExtensions(Frontend::WindowSystemType window
         break;
 #elif defined(VK_USE_PLATFORM_METAL_EXT)
     case Frontend::WindowSystemType::MacOS:
+    case Frontend::WindowSystemType::IOSMetal:
         extensions.push_back(VK_EXT_METAL_SURFACE_EXTENSION_NAME);
         break;
 #elif defined(VK_USE_PLATFORM_ANDROID_KHR)
@@ -285,9 +296,13 @@ vk::InstanceCreateFlags GetInstanceFlags() {
 #endif
 }
 
-vk::UniqueInstance CreateInstance(const Common::DynamicLibrary& library,
+vk::UniqueInstance CreateInstance([[maybe_unused]] const Common::DynamicLibrary& library,
                                   Frontend::WindowSystemType window_type, bool enable_validation,
                                   bool dump_command_buffers) {
+#if defined(__APPLE__) && TARGET_OS_IOS
+    // The iOS app links the MoltenVK XCFramework statically.
+    const PFN_vkGetInstanceProcAddr vkGetInstanceProcAddr = ::vkGetInstanceProcAddr;
+#else
     if (!library.IsLoaded()) {
         throw std::runtime_error("Failed to load Vulkan driver library");
     }
@@ -297,6 +312,7 @@ vk::UniqueInstance CreateInstance(const Common::DynamicLibrary& library,
     if (!vkGetInstanceProcAddr) {
         throw std::runtime_error("Failed GetSymbol vkGetInstanceProcAddr");
     }
+#endif
     VULKAN_HPP_DEFAULT_DISPATCHER.init(vkGetInstanceProcAddr);
 
     const u32 available_version = VULKAN_HPP_DEFAULT_DISPATCHER.vkEnumerateInstanceVersion

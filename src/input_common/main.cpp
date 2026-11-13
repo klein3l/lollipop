@@ -2,6 +2,7 @@
 // Licensed under GPLv3 or any later version
 // Refer to the LICENSE.txt file included.
 
+#include <atomic>
 #include <iostream>
 #include <memory>
 #include <thread>
@@ -30,6 +31,7 @@ static std::shared_ptr<Keyboard> keyboard;
 static std::shared_ptr<MotionEmu> motion_emu;
 static std::unique_ptr<CemuhookUDP::State> udp;
 static std::unique_ptr<SDL::State> sdl;
+static std::atomic<BatteryStateProvider> battery_state_provider{nullptr};
 
 void Init() {
 #ifdef ENABLE_GCADAPTER
@@ -241,10 +243,19 @@ void ReloadInputDevices() {
     udp->ReloadUDPClient();
 }
 
+void SetSystemBatteryStateProvider(BatteryStateProvider provider) {
+    battery_state_provider.store(provider, std::memory_order_release);
+}
+
 BatteryState GetSystemBatteryState() {
+    if (const auto provider = battery_state_provider.load(std::memory_order_acquire)) {
+        return provider();
+    }
 #ifdef HAVE_SDL2
     BatteryState new_state{};
-    sdl->GetSystemBatteryState(new_state.percentage, new_state.charging);
+    if (sdl) {
+        sdl->GetSystemBatteryState(new_state.percentage, new_state.charging);
+    }
     return new_state;
 #else
     return BatteryState{};

@@ -68,22 +68,25 @@ EmuWindow::~EmuWindow() = default;
 
 Settings::StereoRenderOption EmuWindow::get3DMode() const {
     Settings::StereoRenderOption render_3d_mode = Settings::values.render_3d.GetValue();
-#ifndef ANDROID
-    // on desktop, if separate windows and this is the bottom screen, then no stereo
-    if (Settings::values.layout_option.GetValue() == Settings::LayoutOption::SeparateWindows &&
+#ifdef ANDROID
+    const bool mobile_window = true;
+#else
+    const bool mobile_window = window_info.type == WindowSystemType::IOSMetal;
+#endif
+    if (!mobile_window &&
+        Settings::values.layout_option.GetValue() == Settings::LayoutOption::SeparateWindows &&
         ((!is_secondary && Settings::values.swap_screen.GetValue()) ||
          (is_secondary && !Settings::values.swap_screen.GetValue()))) {
         render_3d_mode = Settings::StereoRenderOption::Off;
     }
-#else
-    // adjust the StereoRenderOption setting to Off if appropriate on mobile
-    Settings::StereoWhichDisplay whichDisplay = Settings::values.render_3d_which_display.GetValue();
-    if (whichDisplay == Settings::StereoWhichDisplay::None ||
-        whichDisplay == Settings::StereoWhichDisplay::PrimaryOnly && is_secondary ||
-        whichDisplay == Settings::StereoWhichDisplay::SecondaryOnly && !is_secondary) {
-        render_3d_mode = Settings::StereoRenderOption::Off;
+    if (mobile_window) {
+        const auto display = Settings::values.render_3d_which_display.GetValue();
+        if (display == Settings::StereoWhichDisplay::None ||
+            (display == Settings::StereoWhichDisplay::PrimaryOnly && is_secondary) ||
+            (display == Settings::StereoWhichDisplay::SecondaryOnly && !is_secondary)) {
+            render_3d_mode = Settings::StereoRenderOption::Off;
+        }
     }
-#endif
     return render_3d_mode;
 }
 
@@ -269,10 +272,13 @@ void EmuWindow::UpdateCurrentFramebufferLayout(u32 width, u32 height, bool is_po
         }
     }
 #ifdef ANDROID
-    if (is_secondary) {
+    const bool is_mobile_window = true;
+#else
+    const bool is_mobile_window = window_info.type == WindowSystemType::IOSMetal;
+#endif
+    if (is_secondary && is_mobile_window) {
         layout = Layout::AndroidSecondaryLayout(width, height);
     }
-#endif
 
     if (render_full_stereo) {
         layout.width = width * 2;
