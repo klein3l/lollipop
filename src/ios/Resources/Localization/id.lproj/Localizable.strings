@@ -1,0 +1,11 @@
+/* Lollipop iOS localization. Keys are English source text. */
+"About" = "Tentang";
+"Continue" = "Lanjutkan";
+"Done" = "Selesai";
+"Install CIA" = "Install CIA";
+"Install CIA file" = "Install file CIA";
+"Options" = "Opsi";
+"Search" = "Pencarian";
+"Settings" = "Pengaturan";
+"Share Log" = "Bagikan Log";
+"Welcome!" = "Selamat Datang!";

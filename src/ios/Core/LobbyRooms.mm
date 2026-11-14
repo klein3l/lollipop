@@ -4,6 +4,7 @@
 
 #include <cmath>
 #import "LobbyRooms.h"
+#import "Localization.h"
 
 namespace {
 NSString* Text(id value) {
@@ -14,14 +15,14 @@ NSString* Text(id value) {
 NSArray<NSDictionary<NSString*, id>*>* ParseIOSLobbyRooms(NSData* data, NSString** failure) {
     if (!data || data.length > 5 * 1024 * 1024) {
         if (failure)
-            *failure = @"The lobby response is empty or too large.";
+            *failure = LPLocalized(@"The lobby response is empty or too large.");
         return nil;
     }
     NSError* error = nil;
     id json = [NSJSONSerialization JSONObjectWithData:data options:0 error:&error];
     if (![json isKindOfClass:NSDictionary.class] || ![json[@"rooms"] isKindOfClass:NSArray.class]) {
         if (failure)
-            *failure = @"The server did not return a valid room list.";
+            *failure = LPLocalized(@"The server did not return a valid room list.");
         return nil;
     }
     NSMutableArray* rooms = [NSMutableArray array];

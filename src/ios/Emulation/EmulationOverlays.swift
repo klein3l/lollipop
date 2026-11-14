@@ -85,39 +85,45 @@ struct EmulationPerformanceBadge: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
             if options.fps {
-                Text(String(format: "%.0f FPS", metrics["fps"]?.doubleValue ?? 0))
+                Text(L10n.format("%.0f FPS", metrics["fps"]?.doubleValue ?? 0))
             }
             if options.speed {
-                Text(String(format: "%.0f%% speed", (metrics["speed"]?.doubleValue ?? 0) * 100))
+                Text(L10n.format("%.0f%% speed", (metrics["speed"]?.doubleValue ?? 0) * 100))
             }
             if options.frameTime {
-                Text(String(format: "%.1f ms / frame", metrics["frameTime"]?.doubleValue ?? 0))
+                Text(L10n.format("%.1f ms / frame", metrics["frameTime"]?.doubleValue ?? 0))
             }
             if options.memory {
                 Text(
-                    "RAM: "
-                        + ByteCountFormatter.string(
+                    L10n.format(
+                        "RAM: %@",
+                        ByteCountFormatter.string(
                             fromByteCount: metrics["memory"]?.int64Value ?? 0,
-                            countStyle: .memory))
+                            countStyle: .memory)))
             }
             if options.available {
                 Text(
-                    "Available: "
-                        + ByteCountFormatter.string(
+                    L10n.format(
+                        "Available: %@",
+                        ByteCountFormatter.string(
                             fromByteCount: metrics["available"]?.int64Value ?? 0,
-                            countStyle: .memory))
+                            countStyle: .memory)))
             }
             if options.thermal {
                 let states = ["Nominal", "Fair", "Serious", "Critical"]
                 let state = ProcessInfo.processInfo.thermalState.rawValue
-                Text("Thermal: " + (states.indices.contains(state) ? states[state] : "Unknown"))
+                Text(
+                    L10n.format(
+                        "Thermal: %@",
+                        L10n.text(states.indices.contains(state) ? states[state] : "Unknown")))
             }
             if options.artic && usesArticBase {
                 Text(
-                    "Artic: "
-                        + ByteCountFormatter.string(
+                    L10n.format(
+                        "Artic: %@/s",
+                        ByteCountFormatter.string(
                             fromByteCount: metrics["articTraffic"]?.int64Value ?? 0,
-                            countStyle: .file) + "/s")
+                            countStyle: .file)))
             }
         }
         .font(.caption.monospacedDigit())

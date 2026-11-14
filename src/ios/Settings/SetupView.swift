@@ -77,8 +77,9 @@ struct SetupView: View {
                         .accessibilityHidden(true)
                 }
                 VStack(spacing: 8) {
-                    Text(step.title).font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
-                    Text(step.description).foregroundStyle(.secondary)
+                    Text(L10n.text(step.title)).font(.largeTitle.bold()).accessibilityAddTraits(
+                        .isHeader)
+                    Text(L10n.text(step.description)).foregroundStyle(.secondary)
                 }
                 .multilineTextAlignment(.center)
 
@@ -91,7 +92,9 @@ struct SetupView: View {
                         setupRow(
                             "Microphone", icon: "mic",
                             description:
-                                "Grant the microphone permission below to emulate the 3DS microphone.",
+                                L10n.text(
+                                    "Grant the microphone permission below to emulate the 3DS microphone."
+                                ),
                             actionTitle: "Grant permission", complete: microphone
                         ) {
                             Task { await requestMedia(.audio) }
@@ -100,7 +103,8 @@ struct SetupView: View {
                         setupRow(
                             "Camera", icon: "camera",
                             description:
-                                "Grant the camera permission below to emulate the 3DS camera.",
+                                L10n.text(
+                                    "Grant the camera permission below to emulate the 3DS camera."),
                             actionTitle: "Grant permission", complete: camera
                         ) {
                             Task { await requestMedia(.video) }
@@ -112,12 +116,14 @@ struct SetupView: View {
                             "Select User Folder", icon: "folder",
                             description: userFolder
                                 ? model.core.dataDirectory.lastPathComponent
-                                : "Select your user data directory with the button below.",
+                                : L10n.text(
+                                    "Select your user data directory with the button below."),
                             actionTitle: "Select", complete: userFolder, action: selectUserFolder)
                         Divider()
                         setupRow(
                             "Applications", icon: "gamecontroller",
-                            description: "Select your Applications folder with the button below.",
+                            description: L10n.text(
+                                "Select your Applications folder with the button below."),
                             actionTitle: "Select", complete: applicationsSelected
                         ) {
                             selectingApplications = true
@@ -162,18 +168,18 @@ struct SetupView: View {
             switch item.action {
             case .message:
                 Alert(
-                    title: Text(item.title), message: Text(item.message),
+                    title: Text(L10n.text(item.title)), message: Text(item.message),
                     dismissButton: .default(Text("OK")))
             case .skip:
                 Alert(
-                    title: Text(item.title), message: Text(item.message),
+                    title: Text(L10n.text(item.title)), message: Text(item.message),
                     primaryButton: .default(Text("Skip")) {
                         acknowledged.insert(step)
                         advance()
                     }, secondaryButton: .cancel(Text("Cancel")))
             case .permission:
                 Alert(
-                    title: Text(item.title), message: Text(item.message),
+                    title: Text(L10n.text(item.title)), message: Text(item.message),
                     primaryButton: .default(Text("Settings")) {
                         if let url = URL(string: UIApplication.openSettingsURLString) {
                             openURL(url)
@@ -192,13 +198,13 @@ struct SetupView: View {
         complete: Bool, action: @escaping () -> Void
     ) -> some View {
         VStack(alignment: .leading, spacing: 7) {
-            Label(title, systemImage: icon).font(.headline)
+            Label(L10n.text(title), systemImage: icon).font(.headline)
             Text(description).font(.subheadline).foregroundStyle(.secondary)
             if complete {
                 Label("Complete!", systemImage: "checkmark").font(.subheadline).foregroundStyle(
                     .secondary)
             } else {
-                Button(actionTitle, action: action).buttonStyle(.glass)
+                Button(L10n.text(actionTitle), action: action).buttonStyle(.glass)
             }
         }
         .padding(.vertical, 12)
@@ -224,13 +230,17 @@ struct SetupView: View {
             alert = SetupAlert(
                 title: "You can't skip setting up the user folder",
                 message:
-                    "This step is required to allow Lollipop to work. Please select a directory and then you can continue."
+                    L10n.text(
+                        "This step is required to allow Lollipop to work. Please select a directory and then you can continue."
+                    )
             )
         } else if step == .folders && !applicationsSelected && !acknowledged.contains(step) {
             alert = SetupAlert(
                 title: "Skip selecting applications folder?",
                 message:
-                    "Software won't be displayed in the Applications list if a folder isn't selected.",
+                    L10n.text(
+                        "Software won't be displayed in the Applications list if a folder isn't selected."
+                    ),
                 action: .skip)
         } else {
             advance()
@@ -253,7 +263,7 @@ struct SetupView: View {
     private func requestMedia(_ type: AVMediaType) async {
         if !(await AVCaptureDevice.requestAccess(for: type)) {
             alert = SetupAlert(
-                title: "Permission denied", message: "Grant permission in Settings.",
+                title: "Permission denied", message: L10n.text("Grant permission in Settings."),
                 action: .permission)
         }
         await refreshPermissions()

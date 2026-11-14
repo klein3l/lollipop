@@ -2,6 +2,7 @@
 // Licensed under GPLv3 or any later version.
 // Refer to LICENSE.txt.
 
+#import "Localization.h"
 #import "SettingsBridge.h"
 
 #include <algorithm>
@@ -144,13 +145,19 @@ NSDictionary* Describe(NSString* group, NSString* key, NSString* title, const T&
     return @{
         @"key" : key,
         @"group" : group,
-        @"title" : title,
+        @"title" : LPLocalized(title),
         @"kind" : kind,
         @"value" : [key isEqualToString:@"input_type"]      ? @1
         : [key isEqualToString:@"secondary_display_layout"] ? @0
         : [key isEqualToString:@"render_3d_which_display"]  ? @1
                                                             : Box(value),
-        @"choices" : SettingChoices(key)
+        @"choices" : [&] {
+            NSMutableDictionary* choices = [SettingChoices(key) mutableCopy];
+            for (NSNumber* choice in choices.allKeys) {
+                choices[choice] = LPLocalized(choices[choice]);
+            }
+            return choices;
+        }()
     };
 }
 } // namespace

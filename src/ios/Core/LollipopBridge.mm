@@ -4,6 +4,7 @@
 
 #import <AVFoundation/AVFoundation.h>
 #import <UIKit/UIKit.h>
+#import "Localization.h"
 #import "LollipopBridge.h"
 #import "SettingsBridge.h"
 
@@ -233,8 +234,11 @@ LPGame* ReadGame(NSString* path, NSInteger media, PlayTime::PlayTimeManager& pla
     }
     game.publisher = readText(localized.publisher);
 
-    NSArray<NSString*>* region_names =
-        @[ @"Japan", @"North America", @"Europe", @"Australia", @"China", @"Korea", @"Taiwan" ];
+    NSArray<NSString*>* region_names = @[
+        LPLocalized(@"Japan"), LPLocalized(@"North America"), LPLocalized(@"Europe"),
+        LPLocalized(@"Australia"), LPLocalized(@"China"), LPLocalized(@"Korea"),
+        LPLocalized(@"Taiwan")
+    ];
     NSMutableArray<NSString*>* regions = [NSMutableArray array];
     for (auto region : smdh.GetRegions()) {
         auto index = static_cast<size_t>(region);
@@ -242,7 +246,7 @@ LPGame* ReadGame(NSString* path, NSInteger media, PlayTime::PlayTimeManager& pla
             [regions addObject:region_names[index]];
         }
     }
-    game.regions = regions.count == region_names.count ? @"Region Free"
+    game.regions = regions.count == region_names.count ? LPLocalized(@"Region Free")
                                                        : [regions componentsJoinedByString:@", "];
 
     const auto rgb565 = smdh.GetIcon(true);
@@ -390,21 +394,22 @@ NSString* ResultMessage(Core::System::ResultStatus status, const std::string& de
         return nil;
     case Result::ErrorGetLoader:
     case Result::ErrorLoader_ErrorInvalidFormat:
-        return @"Invalid application format";
+        return LPLocalized(@"Invalid application format");
     case Result::ErrorLoader_ErrorEncrypted:
-        return @"Unsupported encrypted application";
+        return LPLocalized(@"Unsupported encrypted application");
     case Result::ErrorLoader_ErrorGbaTitle:
-        return @"Game Boy Advance Virtual Console titles are unsupported.";
+        return LPLocalized(@"Game Boy Advance Virtual Console titles are unsupported.");
     case Result::ErrorArticDisconnected:
-        return @"The Artic Base connection failed. Check the address and your local network.";
+        return LPLocalized(
+            @"The Artic Base connection failed. Check the address and your local network.");
     case Result::ErrorN3DSApplication:
-        return @"This game requires New Nintendo 3DS mode.";
+        return LPLocalized(@"This game requires New Nintendo 3DS mode.");
     case Result::ErrorSystemFiles:
-        return @"Required system files are missing.";
+        return LPLocalized(@"Required system files are missing.");
     case Result::ErrorSavestateBuildMismatch:
-        return @"This save state was created by a different Lollipop build.";
+        return LPLocalized(@"This save state was created by a different Lollipop build.");
     default:
-        return details.empty() ? [NSString stringWithFormat:@"Lollipop error %u.",
+        return details.empty() ? [NSString stringWithFormat:LPLocalized(@"Lollipop error %u."),
                                                             static_cast<unsigned>(status)]
                                : String(details);
     }
@@ -583,13 +588,13 @@ void Deliver(LPCompletion completion, NSString* message) {
           case Status::Success:
               break;
           case Status::ErrorEncrypted:
-              failure = @"The CIA package is encrypted.";
+              failure = LPLocalized(@"The CIA package is encrypted.");
               break;
           case Status::ErrorInvalid:
-              failure = @"The CIA package is invalid or incomplete.";
+              failure = LPLocalized(@"The CIA package is invalid or incomplete.");
               break;
           default:
-              failure = @"Lollipop could not install the CIA package.";
+              failure = LPLocalized(@"Lollipop could not install the CIA package.");
               break;
           }
       } catch (const std::exception& error) {
@@ -610,7 +615,7 @@ void Deliver(LPCompletion completion, NSString* message) {
       if (!info.is_valid || !info.is_compress_supported ||
           info.is_compressed != static_cast<bool>(decompress) ||
           Service::FS::IsInstalledApplication(path.UTF8String)) {
-          Deliver(completion, @"This file cannot be converted.");
+          Deliver(completion, LPLocalized(@"This file cannot be converted."));
           return;
       }
       double last = -1;
@@ -632,7 +637,7 @@ void Deliver(LPCompletion completion, NSString* message) {
       if (!ok) {
           FileUtil::Delete(output);
       }
-      Deliver(completion, ok ? nil : @"The conversion failed.");
+      Deliver(completion, ok ? nil : LPLocalized(@"The conversion failed."));
     });
 }
 
@@ -640,7 +645,7 @@ void Deliver(LPCompletion completion, NSString* message) {
     dispatch_async(_coreQueue, ^{
       const auto result =
           Service::AM::UninstallProgram(static_cast<Service::FS::MediaType>(media), titleID);
-      Deliver(completion, result.IsError() ? @"The title could not be removed." : nil);
+      Deliver(completion, result.IsError() ? LPLocalized(@"The title could not be removed.") : nil);
     });
 }
 
@@ -687,7 +692,7 @@ void Deliver(LPCompletion completion, NSString* message) {
       NSString* name = profile[@"name"];
       auto username = Common::UTF8ToUTF16(name.UTF8String);
       if (username.size() > 10) {
-          Deliver(completion, @"The console name can be up to 10 UTF-16 characters.");
+          Deliver(completion, LPLocalized(@"The console name can be up to 10 UTF-16 characters."));
           return;
       }
       cfg->SetUsername(username);
@@ -782,7 +787,7 @@ void Deliver(LPCompletion completion, NSString* message) {
               }
               return true;
           });
-      Deliver(completion, ok ? nil : @"The shader cache could not be deleted.");
+      Deliver(completion, ok ? nil : LPLocalized(@"The shader cache could not be deleted."));
     });
 }
 
@@ -838,31 +843,33 @@ void Deliver(LPCompletion completion, NSString* message) {
           enabled:(BOOL)enabled
            remove:(BOOL)remove
        completion:(LPCompletion)completion {
-    [self editCheatsForTitle:titleID
-                      action:^(Cheats::CheatEngine& engine) {
-                        if (index >= 0 && static_cast<size_t>(index) >= engine.GetCheats().size()) {
-                            Deliver(completion, @"The cheat no longer exists.");
-                            return;
-                        }
-                        if (remove && index >= 0) {
-                            engine.RemoveCheat(static_cast<size_t>(index));
-                        } else {
-                            if (!name.length || !code.length) {
-                                Deliver(completion, @"Enter a name and at least one Gateway code.");
-                                return;
-                            }
-                            auto cheat = std::make_shared<Cheats::GatewayCheat>(
-                                name.UTF8String, code.UTF8String, notes.UTF8String);
-                            cheat->SetEnabled(enabled);
-                            if (index < 0) {
-                                engine.AddCheat(std::move(cheat));
-                            } else {
-                                engine.UpdateCheat(static_cast<size_t>(index), std::move(cheat));
-                            }
-                        }
-                        engine.SaveCheatFile(titleID);
-                        Deliver(completion, nil);
-                      }];
+    [self
+        editCheatsForTitle:titleID
+                    action:^(Cheats::CheatEngine& engine) {
+                      if (index >= 0 && static_cast<size_t>(index) >= engine.GetCheats().size()) {
+                          Deliver(completion, LPLocalized(@"The cheat no longer exists."));
+                          return;
+                      }
+                      if (remove && index >= 0) {
+                          engine.RemoveCheat(static_cast<size_t>(index));
+                      } else {
+                          if (!name.length || !code.length) {
+                              Deliver(completion,
+                                      LPLocalized(@"Enter a name and at least one Gateway code."));
+                              return;
+                          }
+                          auto cheat = std::make_shared<Cheats::GatewayCheat>(
+                              name.UTF8String, code.UTF8String, notes.UTF8String);
+                          cheat->SetEnabled(enabled);
+                          if (index < 0) {
+                              engine.AddCheat(std::move(cheat));
+                          } else {
+                              engine.UpdateCheat(static_cast<size_t>(index), std::move(cheat));
+                          }
+                      }
+                      engine.SaveCheatFile(titleID);
+                      Deliver(completion, nil);
+                    }];
 }
 
 - (BOOL)launch:(NSString*)path
@@ -1110,11 +1117,11 @@ void Deliver(LPCompletion completion, NSString* message) {
 
 - (void)stateSlot:(NSInteger)slot save:(BOOL)save completion:(LPCompletion)completion {
     if (slot < 0 || slot >= Core::SaveStateSlotCount) {
-        Deliver(completion, @"Choose a valid save-state slot.");
+        Deliver(completion, LPLocalized(@"Choose a valid save-state slot."));
         return;
     }
     auto reply = std::make_shared<PendingReply>(^{
-      completion(@"Emulation has stopped.");
+      completion(LPLocalized(@"Emulation has stopped."));
     });
     const auto finish = [reply, completion](NSString* error) {
         reply->Finish();
@@ -1122,7 +1129,7 @@ void Deliver(LPCompletion completion, NSString* message) {
     };
     [self post:[=](Core::System& system, MetalWindow&) {
         if (system.Kernel().AreAsyncOperationsPending()) {
-            finish(@"A game operation is pending. Resume the game and try again.");
+            finish(LPLocalized(@"A game operation is pending. Resume the game and try again."));
             return;
         }
         try {
@@ -1134,11 +1141,11 @@ void Deliver(LPCompletion completion, NSString* message) {
                 const auto info = Core::GetSaveStateInfo(
                     title_id, system.Movie().GetCurrentMovieID(), static_cast<u32>(slot));
                 if (info.slot != slot) {
-                    finish(@"This slot is empty or invalid.");
+                    finish(LPLocalized(@"This slot is empty or invalid."));
                     return;
                 }
                 if (info.status == Core::SaveStateInfo::ValidationStatus::BuildMismatch) {
-                    finish(@"This state was created by a different Lollipop build.");
+                    finish(LPLocalized(@"This state was created by a different Lollipop build."));
                     return;
                 }
                 system.LoadState(static_cast<u32>(slot));
@@ -1155,7 +1162,7 @@ void Deliver(LPCompletion completion, NSString* message) {
 
 - (void)amiibo:(NSString*)path completion:(LPCompletion)completion {
     auto reply = std::make_shared<PendingReply>(^{
-      completion(@"Emulation has stopped.");
+      completion(LPLocalized(@"Emulation has stopped."));
     });
     const auto finish = [reply, completion](NSString* error) {
         reply->Finish();
@@ -1164,12 +1171,14 @@ void Deliver(LPCompletion completion, NSString* message) {
     [self post:[=](Core::System& system, MetalWindow&) {
         auto nfc = system.ServiceManager().GetService<Service::NFC::Module::Interface>("nfc:u");
         if (!nfc) {
-            finish(@"The NFC service is unavailable.");
+            finish(LPLocalized(@"The NFC service is unavailable."));
         } else if (!path) {
             nfc->RemoveAmiibo();
             finish(nil);
         } else {
-            finish(nfc->LoadAmiibo(path.UTF8String) ? nil : @"Lollipop could not read the amiibo.");
+            finish(nfc->LoadAmiibo(path.UTF8String)
+                       ? nil
+                       : LPLocalized(@"Lollipop could not read the amiibo."));
         }
     }];
 }

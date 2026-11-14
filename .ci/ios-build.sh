@@ -34,4 +34,8 @@ if [[ "$sdk" == iphoneos ]]; then
   tar --exclude='.git' --exclude='.DS_Store' --exclude='build-ios-*' --exclude='artifacts' \
     --exclude='.cache' -cJf "artifacts/Lollipop-$channel-$version-Source.tar.xz" .
 fi
-python3 tools/ios/checksums.py artifacts
+for artifact in artifacts/*; do
+  [[ -f "$artifact" && "$artifact" != *.sha256 ]] || continue
+  name="${artifact##*/}"
+  (cd artifacts && shasum -a 256 -- "$name") > "$artifact.sha256"
+done

@@ -3,6 +3,7 @@
 // Refer to LICENSE.txt.
 
 #import "LobbyRooms.h"
+#import "Localization.h"
 #import "LollipopBridge.h"
 
 #include <algorithm>
@@ -49,29 +50,29 @@ NSString* ErrorMessage(Network::RoomMember::Error error) {
     using Error = Network::RoomMember::Error;
     switch (error) {
     case Error::LostConnection:
-        return @"The connection to the room was lost.";
+        return LPLocalized(@"The connection to the room was lost.");
     case Error::HostKicked:
-        return @"The host removed you from the room.";
+        return LPLocalized(@"The host removed you from the room.");
     case Error::NameCollision:
-        return @"Someone is already using that nickname.";
+        return LPLocalized(@"Someone is already using that nickname.");
     case Error::ConsoleIdCollision:
-        return @"Another member has the same console ID.";
+        return LPLocalized(@"Another member has the same console ID.");
     case Error::WrongVersion:
-        return @"This room uses an incompatible multiplayer protocol.";
+        return LPLocalized(@"This room uses an incompatible multiplayer protocol.");
     case Error::WrongPassword:
-        return @"The room password was rejected.";
+        return LPLocalized(@"The room password was rejected.");
     case Error::CouldNotConnect:
-        return @"Could not reach the room. Check its address and port.";
+        return LPLocalized(@"Could not reach the room. Check its address and port.");
     case Error::RoomIsFull:
-        return @"The room is full.";
+        return LPLocalized(@"The room is full.");
     case Error::HostBanned:
-        return @"You are banned from this room.";
+        return LPLocalized(@"You are banned from this room.");
     case Error::PermissionDenied:
-        return @"You do not have permission to moderate this room.";
+        return LPLocalized(@"You do not have permission to moderate this room.");
     case Error::NoSuchUser:
-        return @"That member has already left.";
+        return LPLocalized(@"That member has already left.");
     default:
-        return @"A multiplayer network error occurred.";
+        return LPLocalized(@"A multiplayer network error occurred.");
     }
 }
 } // namespace
@@ -167,28 +168,28 @@ void RefreshIOSConsoleHash() {
             }
         });
         member->BindOnStatusMessageReceived([weak](const Network::StatusMessageEntry& status) {
-            NSString* suffix = @"updated the room";
+            NSString* format = LPLocalized(@"%@ updated the room");
             switch (status.type) {
             case Network::IdMemberJoin:
-                suffix = @"joined";
+                format = LPLocalized(@"%@ joined");
                 break;
             case Network::IdMemberLeave:
-                suffix = @"left";
+                format = LPLocalized(@"%@ left");
                 break;
             case Network::IdMemberKicked:
-                suffix = @"was kicked";
+                format = LPLocalized(@"%@ was kicked");
                 break;
             case Network::IdMemberBanned:
-                suffix = @"was banned";
+                format = LPLocalized(@"%@ was banned");
                 break;
             case Network::IdAddressUnbanned:
-                suffix = @"was unbanned";
+                format = LPLocalized(@"%@ was unbanned");
                 break;
             default:
                 break;
             }
             [weak emit:@"status"
-                message:[NSString stringWithFormat:@"%@ %@", String(status.nickname), suffix]];
+                message:[NSString stringWithFormat:format, String(status.nickname)]];
         });
         member->BindOnBanListReceived([weak](const Network::Room::BanList& list) {
             NSMutableArray* items = [NSMutableArray array];
@@ -234,16 +235,17 @@ void RefreshIOSConsoleHash() {
               token:(NSString*)token {
     const auto member = Network::GetRoomMember().lock();
     if (!_initialized || !member) {
-        [self emit:@"error" message:@"Multiplayer could not initialize."];
+        [self emit:@"error" message:LPLocalized(@"Multiplayer could not initialize.")];
         return NO;
     }
     if (member->IsConnected()) {
-        [self emit:@"error" message:@"Leave the current room before joining another."];
+        [self emit:@"error" message:LPLocalized(@"Leave the current room before joining another.")];
         return NO;
     }
     if (nickname.length < 2 || nickname.length > 20 || address.length == 0 || port < 1 ||
         port > 65535) {
-        [self emit:@"error" message:@"Enter a nickname, an address, and a port from 1 to 65535."];
+        [self emit:@"error"
+            message:LPLocalized(@"Enter a nickname, an address, and a port from 1 to 65535.")];
         return NO;
     }
     std::string hash;
@@ -268,11 +270,12 @@ void RefreshIOSConsoleHash() {
       const auto room = Network::GetRoom().lock();
       if (!member || !room || member->IsConnected() ||
           room->GetState() == Network::Room::State::Open) {
-          [self emit:@"error" message:@"Leave the current room before hosting."];
+          [self emit:@"error" message:LPLocalized(@"Leave the current room before hosting.")];
           return;
       }
       if (roomName.length < 3 || roomName.length > 20 || port < 1 || port > 65535) {
-          [self emit:@"error" message:@"Use a room name of 3 to 20 characters and a valid port."];
+          [self emit:@"error"
+              message:LPLocalized(@"Use a room name of 3 to 20 characters and a valid port.")];
           return;
       }
       NSString* hostToken = NSUUID.UUID.UUIDString;
@@ -280,7 +283,8 @@ void RefreshIOSConsoleHash() {
                         static_cast<u32>(std::clamp<NSInteger>(players, 2, 16)), "",
                         game.UTF8String, titleID,
                         std::make_unique<PrivateRoomVerification>(hostToken.UTF8String))) {
-          [self emit:@"error" message:@"Could not host the room. The port may already be in use."];
+          [self emit:@"error"
+              message:LPLocalized(@"Could not host the room. The port may already be in use.")];
           return;
       }
       if (![self joinOnQueue:@"127.0.0.1"
@@ -350,7 +354,7 @@ void RefreshIOSConsoleHash() {
         !components.URL || components.user || components.password || components.query ||
         components.fragment) {
         dispatch_async(dispatch_get_main_queue(), ^{
-          completion(@[], @"Set an HTTPS room list server URL in Network Settings.");
+          completion(@[], LPLocalized(@"Set an HTTPS room list server URL in Network Settings."));
         });
         return;
     }
@@ -376,8 +380,9 @@ void RefreshIOSConsoleHash() {
                                                         ? (NSHTTPURLResponse*)response
                                                         : nil;
                           if (!http || http.statusCode < 200 || http.statusCode >= 300) {
-                              failure = [NSString stringWithFormat:@"The lobby returned HTTP %ld.",
-                                                                   (long)http.statusCode];
+                              failure = [NSString
+                                  stringWithFormat:LPLocalized(@"The lobby returned HTTP %ld."),
+                                                   (long)http.statusCode];
                           } else {
                               rooms = ParseIOSLobbyRooms(data, &failure) ?: @[];
                           }
@@ -390,7 +395,7 @@ void RefreshIOSConsoleHash() {
                 }] resume];
 #else
     dispatch_async(dispatch_get_main_queue(), ^{
-      completion(@[], @"This build has web services disabled.");
+      completion(@[], LPLocalized(@"This build has web services disabled."));
     });
 #endif
 }

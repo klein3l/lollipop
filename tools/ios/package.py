@@ -24,7 +24,8 @@ def validate(app, sdk, channel, version):
     assert not info.get("NSAppTransportSecurity", {}).get("NSAllowsArbitraryLoads", False)
     for key in ["NSCameraUsageDescription", "NSMicrophoneUsageDescription", "NSLocalNetworkUsageDescription"]:
         assert info[key]
-    for name in ["Assets.car", "azahar.png", "LICENSE.txt", "ThirdPartyNotices.txt", "Privacy.md", "PrivacyInfo.xcprivacy"]:
+    for name in ["Assets.car", "azahar.png", "LICENSE.txt", "ThirdPartyNotices.txt", "Privacy.txt", "PrivacyInfo.xcprivacy",
+                 "en.lproj/Localizable.strings", "en.lproj/InfoPlist.strings"]:
         assert (app / name).stat().st_size > 0, name
     original_logo = Path(__file__).resolve().parents[2] / "dist/azahar.png"
     assert (app / "azahar.png").read_bytes() == original_logo.read_bytes(), "Expected the original Azahar artwork"
@@ -63,6 +64,7 @@ def main():
         app = parent / "Lollipop.app"
         shutil.copytree(args.app, app)
         (app / "lollipop.png").unlink(missing_ok=True)
+        (app / "Privacy.md").unlink(missing_ok=True)
         (app / "AppIconInfo.plist").unlink(missing_ok=True)
         if simulator:
             run("codesign", "--force", "--sign", "-", app)

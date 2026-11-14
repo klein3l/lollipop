@@ -127,11 +127,13 @@ struct EmulationView: View {
                     .frame(maxHeight: .infinity, alignment: .bottom)
                 }
                 if !started || ending {
-                    ProgressView(ending ? "Closing…" : "Starting \(request.title)…")
-                        .tint(.white)
-                        .padding(20)
-                        .glassEffect(
-                            .regular.tint(.black.opacity(0.45)), in: .rect(cornerRadius: 18))
+                    ProgressView(
+                        ending ? L10n.text("Closing…") : L10n.format("Starting %@…", request.title)
+                    )
+                    .tint(.white)
+                    .padding(20)
+                    .glassEffect(
+                        .regular.tint(.black.opacity(0.45)), in: .rect(cornerRadius: 18))
                 }
             }
             .overlay(alignment: performanceAlignment) {
@@ -315,7 +317,7 @@ struct EmulationView: View {
         -> some View
     {
         Button(action: action) {
-            Label(title, systemImage: icon)
+            Label(L10n.text(title), systemImage: icon)
                 .labelStyle(.iconOnly)
                 .font(.body.weight(.semibold))
                 .foregroundStyle(.white)
@@ -428,7 +430,7 @@ struct EmulationView: View {
                     icon: "viewfinder", fallback: 1)
                 Picker(selection: displayScale) {
                     ForEach(DisplayRenderScale.allCases, id: \.rawValue) { scale in
-                        Text("\(scale.rawValue)%").tag(scale.rawValue)
+                        Text(Double(scale.factor).formatted(.percent)).tag(scale.rawValue)
                     }
                 } label: {
                     Label("Display Render Scale", systemImage: "display")
@@ -523,7 +525,7 @@ struct EmulationView: View {
         preferences.commitChanges()
         savedPreferences = model.settings.effective(game: gameID)
         message = SessionMessage(
-            text: game == nil ? "Global Defaults Saved" : "Game Settings Saved")
+            text: L10n.text(game == nil ? "Global Defaults Saved" : "Game Settings Saved"))
     }
 
     private func synchronizeSavedSettings() {
@@ -554,7 +556,7 @@ struct EmulationView: View {
                 Text(options[value] ?? "").tag(value)
             }
         } label: {
-            Label(title, systemImage: icon)
+            Label(L10n.text(title), systemImage: icon)
         }
         .pickerStyle(.navigationLink)
         .accessibilityIdentifier("emulation." + id)
@@ -594,7 +596,8 @@ struct EmulationView: View {
         let current: Int = preferences.value(key, fallback: 0)
         let next = layouts[(layouts.firstIndex(of: current).map { $0 + 1 } ?? 0) % layouts.count]
         apply([key: next])
-        message = SessionMessage(text: choices(for: key)[next] ?? "Screen Layout Changed")
+        message = SessionMessage(
+            text: choices(for: key)[next] ?? L10n.text("Screen Layout Changed"))
     }
 
     private func handleHotkey(_ action: ControllerHotkey, pressed: Bool) {
@@ -627,7 +630,7 @@ struct EmulationView: View {
         case .turbo:
             turbo.toggle()
             model.core.setTurbo(turbo)
-            message = SessionMessage(text: turbo ? "Turbo Enabled" : "Turbo Disabled")
+            message = SessionMessage(text: L10n.text(turbo ? "Turbo Enabled" : "Turbo Disabled"))
         case .screenshot: if !paused { takeScreenshot() }
         case .touchControls: apply(["show_touch_controls": !overlay])
         case .performanceOverlay: apply(["performance_overlay": !stats])
@@ -654,7 +657,8 @@ struct EmulationView: View {
             if let error {
                 failure = error
             } else {
-                message = SessionMessage(text: save ? "Quick Save Created" : "Quick Save Loaded")
+                message = SessionMessage(
+                    text: L10n.text(save ? "Quick Save Created" : "Quick Save Loaded"))
             }
         }
     }
@@ -683,7 +687,7 @@ struct EmulationView: View {
                 ForEach(["Shoulders", "Directions", "Buttons", "System"], id: \.self) { group in
                     let key = group.lowercased()
                     Toggle(
-                        "Show \(group)",
+                        L10n.format("Show %@", L10n.text(group)),
                         isOn: Binding(
                             get: { !hiddenGroups.split(separator: ",").contains(Substring(key)) },
                             set: { show in
@@ -767,7 +771,7 @@ struct EmulationView: View {
         if !accepted {
             lease?.stopAccessingSecurityScopedResource()
             cart?.stopAccessingSecurityScopedResource()
-            model.endGame("Another game is already running.")
+            model.endGame(L10n.text("Another game is already running."))
         }
     }
 
@@ -802,7 +806,9 @@ struct EmulationView: View {
 
     private func takeScreenshot() {
         model.core.screenshot { data in
-            guard let data else { failure = "A screenshot could not be captured."; return }
+            guard let data else {
+                failure = L10n.text("A screenshot could not be captured."); return
+            }
             let name = "Lollipop-\(UUID().uuidString.prefix(8)).png"
             let url = FileManager.default.temporaryDirectory.appending(path: name)
             do {
@@ -908,7 +914,7 @@ private struct StateSlots: View {
                 } label: {
                     HStack {
                         Label(
-                            slot == 0 ? "Quick Save" : "Slot \(slot)",
+                            slot == 0 ? L10n.text("Quick Save") : L10n.format("Slot %lld", slot),
                             systemImage: date == nil ? "tray" : "tray.full")
                         Spacer()
                         if let date {
@@ -924,7 +930,7 @@ private struct StateSlots: View {
         }
         .disabled(busy)
         .overlay { if busy { ProgressView().padding(20).glassEffect(.regular) } }
-        .navigationTitle(save ? "Save State" : "Load State")
+        .navigationTitle(L10n.text(save ? "Save State" : "Load State"))
         .toolbar { Button("Close", systemImage: "xmark") { dismiss() } }
         .task { dates = await core.stateSlots() }
         .confirmationDialog(

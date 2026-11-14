@@ -84,7 +84,7 @@ set_source_files_properties("${swift_object}" PROPERTIES EXTERNAL_OBJECT TRUE GE
 set(brand "${CMAKE_CURRENT_SOURCE_DIR}/Resources/azahar.png")
 set(license "${PROJECT_SOURCE_DIR}/LICENSE.txt")
 set(privacy "${CMAKE_CURRENT_SOURCE_DIR}/Resources/PrivacyInfo.xcprivacy")
-set(privacy_policy "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Privacy.md")
+set(privacy_policy "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Privacy.txt")
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 set(notices "${CMAKE_CURRENT_BINARY_DIR}/ThirdPartyNotices.txt")
 set(moltenvk_license "${CMAKE_BINARY_DIR}/externals/MoltenVK/LICENSE")
@@ -97,6 +97,15 @@ execute_process(COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tools/ios
     "${PROJECT_SOURCE_DIR}" "${notices}" ${extra_licenses} COMMAND_ERROR_IS_FATAL ANY)
 set_source_files_properties("${brand}" "${license}" "${privacy}" "${privacy_policy}" "${notices}"
     PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+file(GLOB_RECURSE localized_resources CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Localization/*.strings"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Localization/*.stringsdict")
+foreach(resource IN LISTS localized_resources)
+    get_filename_component(locale_dir "${resource}" DIRECTORY)
+    get_filename_component(locale "${locale_dir}" NAME)
+    set_source_files_properties("${resource}" PROPERTIES
+        MACOSX_PACKAGE_LOCATION "Resources/${locale}")
+endforeach()
 set(asset_output "${CMAKE_CURRENT_BINARY_DIR}/CompiledAssets")
 set(asset_catalog "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Assets.xcassets")
 file(GLOB_RECURSE asset_sources CONFIGURE_DEPENDS "${asset_catalog}/*")
@@ -114,7 +123,8 @@ add_executable(lollipop-ios MACOSX_BUNDLE
     Core/SettingsCatalog.inc Core/Applets.mm Core/Camera.mm Core/NetplayBridge.mm
     Core/LobbyRooms.h Core/LobbyRooms.mm
     Core/ExternalDisplay.mm
-    "${swift_object}" "${brand}" "${license}" "${privacy}" "${privacy_policy}" "${notices}")
+    "${swift_object}" "${brand}" "${license}" "${privacy}" "${privacy_policy}" "${notices}"
+    ${localized_resources})
 add_dependencies(lollipop-ios lollipop-ios-assets)
 set_target_properties(lollipop-ios PROPERTIES
     OUTPUT_NAME Lollipop

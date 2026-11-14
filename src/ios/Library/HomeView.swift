@@ -164,7 +164,8 @@ struct GameLibrary: View {
             VStack(alignment: .leading, spacing: 16) {
                 if !model.games.isEmpty {
                     Picker("Filter Library", selection: $filter) {
-                        ForEach(Filter.allCases, id: \.self) { item in Text(item.rawValue).tag(item)
+                        ForEach(Filter.allCases, id: \.self) { item in
+                            Text(L10n.text(item.rawValue)).tag(item)
                         }
                     }
                     .pickerStyle(.segmented)
@@ -196,7 +197,7 @@ struct GameLibrary: View {
                         .buttonStyle(.glass)
                     }
                 } else {
-                    ContentUnavailableView(emptyMessage, systemImage: filter.icon)
+                    ContentUnavailableView(L10n.text(emptyMessage), systemImage: filter.icon)
                 }
             }
             .frame(maxWidth: 1060)
@@ -249,7 +250,8 @@ struct GameLibrary: View {
         Button("Play", systemImage: "play.fill") { model.launch(game) }
         Button("Game Details", systemImage: "info.circle") { details = game }
         Button(
-            model.favorites.contains(model.gameID(game)) ? "Remove Favorite" : "Favorite",
+            L10n.text(
+                model.favorites.contains(model.gameID(game)) ? "Remove Favorite" : "Favorite"),
             systemImage: "heart"
         ) { model.toggleFavorite(game) }
         if game.cartridge {

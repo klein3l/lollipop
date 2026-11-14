@@ -1,0 +1,22 @@
+/* Lollipop iOS localization. Keys are English source text. */
+"Audio" = "Ääni";
+"Back" = "Takapuoli";
+"Buttons" = "Nappulat";
+"Camera" = "Kameralaite";
+"Clock Mode" = "Järjestelmän kellotyyppi";
+"Controllers" = "Ohjain";
+"Core Settings" = "Asetukset";
+"Done" = "Valmis";
+"Flip" = "Kuvan kääntö";
+"General" = "Yleinen";
+"Graphics" = "Grafiikat";
+"I Forgot" = "Unohdin";
+"Language" = "Emuloitu kieli";
+"Quit Game" = "Sulje peli";
+"Quit this game?" = "Oletko varma että haluat sulkea nykyisen pelin?";
+"Region" = "Emuloitu alue";
+"Settings" = "Asetukset";
+"Side by Side" = "Näytöt vierekkäin";
+"Single Screen" = "Yksi näyttö";
+"Swap Screens" = "Vaihda näytöt";
+"System" = "Laite";

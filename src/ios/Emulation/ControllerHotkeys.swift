@@ -12,23 +12,23 @@ enum GamepadInput: String, CaseIterable, Identifiable, Codable, Sendable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .a: "A / Cross"
-        case .b: "B / Circle"
-        case .x: "X / Square"
-        case .y: "Y / Triangle"
-        case .up: "D-Pad Up"
-        case .down: "D-Pad Down"
-        case .left: "D-Pad Left"
-        case .right: "D-Pad Right"
-        case .leftShoulder: "Left Bumper"
-        case .rightShoulder: "Right Bumper"
-        case .leftTrigger: "Left Trigger"
-        case .rightTrigger: "Right Trigger"
-        case .menu: "Menu"
-        case .options: "Options"
-        case .home: "Home"
-        case .leftStick: "Left Stick Click"
-        case .rightStick: "Right Stick Click"
+        case .a: L10n.text("A / Cross")
+        case .b: L10n.text("B / Circle")
+        case .x: L10n.text("X / Square")
+        case .y: L10n.text("Y / Triangle")
+        case .up: L10n.text("D-Pad Up")
+        case .down: L10n.text("D-Pad Down")
+        case .left: L10n.text("D-Pad Left")
+        case .right: L10n.text("D-Pad Right")
+        case .leftShoulder: L10n.text("Left Bumper")
+        case .rightShoulder: L10n.text("Right Bumper")
+        case .leftTrigger: L10n.text("Left Trigger")
+        case .rightTrigger: L10n.text("Right Trigger")
+        case .menu: L10n.text("Menu")
+        case .options: L10n.text("Options")
+        case .home: L10n.text("Home")
+        case .leftStick: L10n.text("Left Stick Click")
+        case .rightStick: L10n.text("Right Stick Click")
         }
     }
 }
@@ -40,18 +40,18 @@ enum ControllerHotkey: String, CaseIterable, Identifiable, Codable, Sendable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .settings: "Open Quick Settings"
-        case .pause: "Pause or Resume"
-        case .swapScreens: "Swap Screens"
-        case .cycleLayout: "Cycle Screen Layout"
-        case .quickSave: "Quick Save"
-        case .quickLoad: "Load Quick Save"
-        case .turbo: "Toggle Turbo"
-        case .screenshot: "Take Screenshot"
-        case .touchControls: "Show or Hide Touch Controls"
-        case .performanceOverlay: "Show or Hide Performance"
-        case .combo: "Hold Combo Buttons"
-        case .quit: "Quit Game"
+        case .settings: L10n.text("Open Quick Settings")
+        case .pause: L10n.text("Pause or Resume")
+        case .swapScreens: L10n.text("Swap Screens")
+        case .cycleLayout: L10n.text("Cycle Screen Layout")
+        case .quickSave: L10n.text("Quick Save")
+        case .quickLoad: L10n.text("Load Quick Save")
+        case .turbo: L10n.text("Toggle Turbo")
+        case .screenshot: L10n.text("Take Screenshot")
+        case .touchControls: L10n.text("Show or Hide Touch Controls")
+        case .performanceOverlay: L10n.text("Show or Hide Performance")
+        case .combo: L10n.text("Hold Combo Buttons")
+        case .quit: L10n.text("Quit Game")
         }
     }
 }

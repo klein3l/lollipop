@@ -120,7 +120,7 @@ private struct CheatEditor: View {
             }
             Section("Notes") { TextField("Notes", text: $cheat.notes, axis: .vertical) }
         }
-        .navigationTitle(cheat.id < 0 ? "Add Cheat" : "Edit Cheat")
+        .navigationTitle(L10n.text(cheat.id < 0 ? "Add Cheat" : "Edit Cheat"))
         .toolbar {
             ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {

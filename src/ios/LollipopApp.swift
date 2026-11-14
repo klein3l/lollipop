@@ -121,7 +121,7 @@ final class AppModel {
     }
 
     func fail(_ title: String, _ message: String) {
-        notice = AppNotice(title: title, message: message)
+        notice = AppNotice(title: L10n.text(title), message: message)
     }
 
     func openPicker(_ kind: ImportRequest.Kind) {
@@ -245,7 +245,7 @@ final class AppModel {
 
     func importGames(_ urls: [URL]) {
         guard operation == nil, !urls.isEmpty else { return }
-        operation = "Importing Games"
+        operation = L10n.text("Importing Games")
         progress = 0
         let folder = gameDirectory
         Task {
@@ -254,7 +254,8 @@ final class AppModel {
                 do {
                     let suffix = url.pathExtension.lowercased()
                     guard Self.formats.contains(suffix) else {
-                        errors.append("\(url.lastPathComponent) uses an unsupported extension.")
+                        errors.append(
+                            L10n.format("%@ uses an unsupported extension.", url.lastPathComponent))
                         continue
                     }
                     _ = try await Task.detached(priority: .userInitiated) {
@@ -275,7 +276,7 @@ final class AppModel {
 
     func installPackages(_ urls: [URL]) {
         guard operation == nil, !urls.isEmpty else { return }
-        operation = "Installing CIA"
+        operation = L10n.text("Installing CIA")
         progress = 0
         let staging = FileManager.default.temporaryDirectory
             .appending(path: "CIA-" + UUID().uuidString, directoryHint: .isDirectory)
@@ -289,7 +290,7 @@ final class AppModel {
             var failures: [String] = []
             for (index, url) in urls.enumerated() {
                 guard ["cia", "zcia"].contains(url.pathExtension.lowercased()) else {
-                    failures.append("\(url.lastPathComponent) is not a CIA package.")
+                    failures.append(L10n.format("%@ is not a CIA package.", url.lastPathComponent))
                     continue
                 }
                 do {
@@ -356,7 +357,7 @@ final class AppModel {
                 UUID().uuidString + "." + ext)
         }
         let lease = leaseForGame(path: game.path)
-        operation = game.compressed ? "Decompressing Game" : "Compressing Game"
+        operation = L10n.text(game.compressed ? "Decompressing Game" : "Compressing Game")
         progress = 0
         core.convert(game.path, to: output.path, decompress: game.compressed) { [weak self] value in
             self?.progress = value

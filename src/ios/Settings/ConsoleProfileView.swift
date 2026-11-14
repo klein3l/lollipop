@@ -53,7 +53,7 @@ struct ConsoleProfileView: View {
                     }
                     Picker("Language", selection: $language) {
                         ForEach(Array(languages.enumerated()), id: \.offset) {
-                            Text($0.element).tag($0.offset)
+                            Text(L10n.text($0.element)).tag($0.offset)
                         }
                     }
                     Picker("Sound Output", selection: $sound) {
@@ -84,7 +84,7 @@ struct ConsoleProfileView: View {
         }
         .task { reload() }
         .confirmationDialog(
-            "Regenerate \(regenerate ?? "Identity")?",
+            L10n.format("Regenerate %@?", L10n.text(regenerate ?? "Identity")),
             isPresented: Binding(
                 get: { regenerate != nil }, set: { if !$0 { regenerate = nil } }
             ), titleVisibility: .visible
@@ -132,7 +132,7 @@ struct ConsoleProfileView: View {
         ]
         core.saveConsoleProfile(profile) {
             failure = $0
-            status = $0 == nil ? "Profile saved" : nil
+            status = $0 == nil ? L10n.text("Profile saved") : nil
         }
     }
 }

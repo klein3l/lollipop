@@ -24,9 +24,10 @@ struct OverlayControlsSettings: View {
         Form {
             Section {
                 ForEach(OverlayControls.items, id: \.0) { key, title in
+                    let label = ["start", "select"].contains(key) ? title : L10n.text(title)
                     VStack(alignment: .leading, spacing: 8) {
                         Toggle(
-                            title,
+                            label,
                             isOn: Binding(
                                 get: { !hidden.split(separator: ",").contains(Substring(key)) },
                                 set: { visible in
@@ -53,7 +54,7 @@ struct OverlayControlsSettings: View {
                                         scales = (try? JSONEncoder().encode(values)) ?? Data()
                                     }
                                 ), in: 0.5...1.5, step: 0.05
-                            ).accessibilityLabel("\(title) Size")
+                            ).accessibilityLabel(L10n.format("%@ Size", label))
                         }
                     }
                     .padding(.vertical, 4)

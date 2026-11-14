@@ -10,9 +10,9 @@ enum AppearanceMode: String, CaseIterable, Identifiable {
     var id: Self { self }
     var title: String {
         switch self {
-        case .system: "Follow System"
-        case .light: "Light"
-        case .dark: "Dark"
+        case .system: L10n.text("Follow System")
+        case .light: L10n.text("Light")
+        case .dark: L10n.text("Dark")
         }
     }
     var colorScheme: ColorScheme? {

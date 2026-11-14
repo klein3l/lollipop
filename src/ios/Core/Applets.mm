@@ -8,6 +8,7 @@
 #include <atomic>
 #include <chrono>
 #include <thread>
+#import "Localization.h"
 #include "common/string_util.h"
 #include "core/core.h"
 #include "core/frontend/applets/mii_selector.h"
@@ -59,9 +60,10 @@ public:
               dispatch_semaphore_signal(done);
               return;
           }
-          auto alert = [UIAlertController alertControllerWithTitle:@"Nintendo 3DS Keyboard"
-                                                           message:message
-                                                    preferredStyle:UIAlertControllerStyleAlert];
+          auto alert =
+              [UIAlertController alertControllerWithTitle:LPLocalized(@"Nintendo 3DS Keyboard")
+                                                  message:message
+                                           preferredStyle:UIAlertControllerStyleAlert];
           [alert addTextFieldWithConfigurationHandler:^(UITextField* field) {
             field.placeholder = String(config.hint_text);
             field.text = initial;
@@ -81,13 +83,13 @@ public:
           NSArray<NSString*>* labels;
           switch (config.button_config) {
           case Frontend::ButtonConfig::Dual:
-              labels = @[ @"Cancel", @"OK" ];
+              labels = @[ LPLocalized(@"Cancel"), LPLocalized(@"OK") ];
               break;
           case Frontend::ButtonConfig::Triple:
-              labels = @[ @"Cancel", @"I Forgot", @"OK" ];
+              labels = @[ LPLocalized(@"Cancel"), LPLocalized(@"I Forgot"), LPLocalized(@"OK") ];
               break;
           default:
-              labels = @[ @"OK" ];
+              labels = @[ LPLocalized(@"OK") ];
               break;
           }
           for (NSUInteger i = 0; i < labels.count; ++i) {
@@ -138,8 +140,9 @@ public:
             }
             offered = NO;
             initial = text;
-            message = [NSString
-                stringWithFormat:@"Enter valid text up to %u characters.", request.max_text_length];
+            message =
+                [NSString stringWithFormat:LPLocalized(@"Enter valid text up to %u characters."),
+                                           request.max_text_length];
             // Let the previous alert finish dismissing before presenting validation feedback.
             std::this_thread::sleep_for(std::chrono::milliseconds(350));
         }
@@ -148,10 +151,11 @@ public:
     void ShowError(const std::string& error) override {
         NSString* message = String(error);
         dispatch_async(dispatch_get_main_queue(), ^{
-          auto alert = [UIAlertController alertControllerWithTitle:@"Nintendo 3DS Keyboard"
-                                                           message:message
-                                                    preferredStyle:UIAlertControllerStyleAlert];
-          [alert addAction:[UIAlertAction actionWithTitle:@"OK"
+          auto alert =
+              [UIAlertController alertControllerWithTitle:LPLocalized(@"Nintendo 3DS Keyboard")
+                                                  message:message
+                                           preferredStyle:UIAlertControllerStyleAlert];
+          [alert addAction:[UIAlertAction actionWithTitle:LPLocalized(@"OK")
                                                     style:UIAlertActionStyleDefault
                                                   handler:nil]];
           [Presenter() presentViewController:alert animated:YES completion:nil];
@@ -169,7 +173,8 @@ public:
         MiiSelector::Setup(request);
         const auto config = request;
         auto miis = Frontend::LoadMiis();
-        NSMutableArray<NSString*>* names = [NSMutableArray arrayWithObject:@"Standard Mii"];
+        NSMutableArray<NSString*>* names =
+            [NSMutableArray arrayWithObject:LPLocalized(@"Standard Mii")];
         for (const auto& mii : miis) {
             [names addObject:String(Common::UTF16BufferToUTF8(mii.mii_name))];
         }
@@ -200,7 +205,7 @@ public:
                                                       }]];
           }
           if (config.enable_cancel_button) {
-              [alert addAction:[UIAlertAction actionWithTitle:@"Cancel"
+              [alert addAction:[UIAlertAction actionWithTitle:LPLocalized(@"Cancel")
                                                         style:UIAlertActionStyleCancel
                                                       handler:^(__unused UIAlertAction* action) {
                                                         selected = -1;

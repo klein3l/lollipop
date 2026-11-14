@@ -7,7 +7,15 @@ compiler_flags=()
 if [[ "${LOLLIPOP_SWIFT_DISABLE_PLUGIN_SANDBOX:-0}" == 1 ]]; then
   compiler_flags=(-Xfrontend -disable-sandbox)
 fi
+for table in "$repo"/src/ios/Resources/Localization/*.lproj/*.strings; do
+  plutil -lint -s "$table"
+done
+xcrun swiftc -module-cache-path "$temp/modules" \
+  "$repo/src/ios/Localization.swift" "$repo/tools/ios/tests/LocalizationTests.swift" \
+  -o "$temp/localization-tests"
+"$temp/localization-tests" "$repo/src/ios/Resources/Localization"
 xcrun swiftc "${compiler_flags[@]}" -module-cache-path "$temp/modules" \
+  "$repo/src/ios/Localization.swift" \
   "$repo/src/ios/Settings/SettingsStore.swift" \
   "$repo/src/ios/Settings/KeychainCredentials.swift" \
   "$repo/src/ios/Settings/AppAppearance.swift" \

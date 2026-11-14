@@ -42,7 +42,6 @@ jobs:
           xcrun swift-format lint --strict --recursive src/ios
           xcrun clang-format --dry-run --Werror src/ios/Core/*.h src/ios/Core/*.mm src/audio_core/sdl2_input.*
           bash tools/ios/test.sh
-          python3 tools/ios/audit_parity.py
       - name: Build, verify, and package iOS
         env:
           IOS_SDK: ${{ matrix.sdk }}

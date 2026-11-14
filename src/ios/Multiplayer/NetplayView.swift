@@ -33,8 +33,8 @@ final class MultiplayerModel {
     }
 
     var report: String {
-        let roomName = room["name"] as? String ?? "Room"
-        return "Lollipop multiplayer report\nRoom: \(roomName)\n\n"
+        let roomName = room["name"] as? String ?? L10n.text("Room")
+        return L10n.format("Lollipop multiplayer report\nRoom: %@\n\n", roomName)
             + chat.map(\.text).joined(separator: "\n")
     }
 
@@ -172,7 +172,7 @@ struct NetplayView: View {
         Form {
             Section {
                 Picker("Connection Mode", selection: $mode) {
-                    ForEach(Mode.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                    ForEach(Mode.allCases, id: \.self) { Text(L10n.text($0.rawValue)).tag($0) }
                 }
                 .pickerStyle(.segmented)
             }
@@ -211,7 +211,7 @@ struct NetplayView: View {
                             VStack(alignment: .leading, spacing: 4) {
                                 Label(room.name, systemImage: room.locked ? "lock" : "person.2")
                                 Text(
-                                    "\(room.game.isEmpty ? "Any game" : room.game) · \(room.players)/\(room.capacity)"
+                                    "\(room.game.isEmpty ? L10n.text("Any game") : room.game) · \(room.players)/\(room.capacity)"
                                 )
                                 .font(.caption).foregroundStyle(.secondary)
                             }
@@ -268,7 +268,8 @@ struct NetplayView: View {
     private var connected: some View {
         List {
             Section("Room") {
-                LabeledContent("Name", value: multiplayer.room["name"] as? String ?? "Connected")
+                LabeledContent(
+                    "Name", value: multiplayer.room["name"] as? String ?? L10n.text("Connected"))
                 if let game = multiplayer.room["game"] as? String, !game.isEmpty {
                     LabeledContent("Preferred Game", value: game)
                 }
@@ -299,7 +300,7 @@ struct NetplayView: View {
                     id: \.offset
                 ) {
                     _, member in
-                    let name = member["nickname"] ?? "Player"
+                    let name = member["nickname"] ?? L10n.text("Player")
                     VStack(alignment: .leading, spacing: 4) {
                         Text(name)
                         if let game = member["game"], !game.isEmpty {
@@ -363,7 +364,7 @@ struct NetplayView: View {
         }
         .filter { !$0.isEmpty }
         return terms.contains(where: { message.lowercased().contains($0) })
-            ? "Filtered message" : message
+            ? L10n.text("Filtered message") : message
     }
     private var portNumber: Int? { Int(port).flatMap { (1...65535).contains($0) ? $0 : nil } }
 

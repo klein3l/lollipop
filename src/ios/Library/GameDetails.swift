@@ -82,7 +82,7 @@ struct GameDetails: View {
                 }
                 Button(
                     model.favorites.contains(model.gameID(game))
-                        ? "Remove Favorite" : "Add to Favorites",
+                        ? L10n.text("Remove Favorite") : L10n.text("Add to Favorites"),
                     systemImage: model.favorites.contains(model.gameID(game))
                         ? "heart.slash" : "heart"
                 ) {
@@ -94,7 +94,9 @@ struct GameDetails: View {
                 .disabled(model.operation != nil)
                 if game.cartridge {
                     Button(
-                        model.cartridge?.path == game.path ? "Eject Cartridge" : "Insert Cartridge",
+                        L10n.text(
+                            model.cartridge?.path == game.path
+                                ? "Eject Cartridge" : "Insert Cartridge"),
                         systemImage: "rectangle.portrait.and.arrow.right"
                     ) {
                         model.cartridge = model.cartridge?.path == game.path ? nil : game
@@ -105,7 +107,7 @@ struct GameDetails: View {
                         URL(fileURLWithPath: game.path).pathExtension.lowercased())
                 {
                     Button(
-                        game.compressed ? "Decompress Game" : "Compress Game",
+                        L10n.text(game.compressed ? "Decompress Game" : "Compress Game"),
                         systemImage: game.compressed
                             ? "arrow.up.left.and.arrow.down.right"
                             : "arrow.down.right.and.arrow.up.left"
@@ -120,8 +122,9 @@ struct GameDetails: View {
                     let folders = model.core.folders(for: game)
                     ForEach(folders.keys.sorted(), id: \.self) { name in
                         if let path = folders[name] {
-                            Button(name, systemImage: "folder") {
-                                folder = GameFolder(name: name, url: URL(fileURLWithPath: path))
+                            Button(L10n.text(name), systemImage: "folder") {
+                                folder = GameFolder(
+                                    name: L10n.text(name), url: URL(fileURLWithPath: path))
                             }
                         }
                     }
@@ -163,7 +166,7 @@ struct GameDetails: View {
         .navigationTitle("Game Details")
         .navigationBarTitleDisplayMode(.inline)
         .confirmationDialog(
-            removal?.title ?? "Remove Content",
+            L10n.text(removal?.title ?? "Remove Content"),
             isPresented: Binding(
                 get: { removal != nil }, set: { if !$0 { removal = nil } }
             ), titleVisibility: .visible
@@ -183,7 +186,7 @@ struct GameDetails: View {
         LabeledContent {
             Text(value)
         } label: {
-            Label(title, systemImage: icon)
+            Label(L10n.text(title), systemImage: icon)
         }
     }
 }

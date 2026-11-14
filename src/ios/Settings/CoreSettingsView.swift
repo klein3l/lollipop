@@ -56,7 +56,7 @@ struct CoreSettingsView: View {
                 }
             }
         }
-        .navigationTitle(game == nil ? "Global Settings" : "Game Settings")
+        .navigationTitle(L10n.text(game == nil ? "Global Settings" : "Game Settings"))
         .confirmationDialog(
             "Reset these settings?", isPresented: $confirmingReset, titleVisibility: .visible
         ) {
@@ -170,7 +170,7 @@ struct SettingsPage: View {
                 }
             }
         }
-        .navigationTitle(category)
+        .navigationTitle(L10n.text(category))
         .navigationBarTitleDisplayMode(.inline)
         .alert(
             "Couldn’t Save Credential",
@@ -188,7 +188,7 @@ struct SettingsPage: View {
     private var performanceSection: some View {
         Group {
             Section {
-                LabeledContent("CPU Engine", value: "Fast Interpreter")
+                LabeledContent("CPU Engine", value: L10n.text("Fast Interpreter"))
                 rows(["cpu_clock_percentage"])
             } header: {
                 Text("CPU")
@@ -220,7 +220,11 @@ struct SettingsPage: View {
                 rows(["resolution_factor"])
                 Picker(selection: displayScale) {
                     ForEach(DisplayRenderScale.allCases, id: \.rawValue) { scale in
-                        Text(scale == .full ? "100% (Full)" : "\(scale.rawValue)%").tag(scale)
+                        Text(
+                            scale == .full
+                                ? L10n.text("100% (Full)")
+                                : Double(scale.factor).formatted(.percent)
+                        ).tag(scale)
                     }
                 } label: {
                     Label("Display Render Scale", systemImage: "iphone")
@@ -236,14 +240,18 @@ struct SettingsPage: View {
             } footer: {
                 Text(
                     whilePlaying
-                        ? "1× is the original 3DS resolution. Resolution, display scale, and background color apply immediately."
-                        : "1× is the original 3DS resolution. Display render scale defaults to 75% without JIT. Lower either scale to reduce graphics work. Changes apply the next time a game starts."
+                        ? L10n.text(
+                            "1× is the original 3DS resolution. Resolution, display scale, and background color apply immediately."
+                        )
+                        : L10n.text(
+                            "1× is the original 3DS resolution. Display render scale defaults to 75% without JIT. Lower either scale to reduce graphics work. Changes apply the next time a game starts."
+                        )
                 )
             }
             Section("Rendering") { rows(renderingKeys) }
             Section("Textures") { rows(textureKeys) }
             Section("Advanced") {
-                LabeledContent("Graphics API", value: "Vulkan via Metal")
+                LabeledContent("Graphics API", value: L10n.text("Vulkan via Metal"))
                 let visibleKeys = displayKeys + renderingKeys + textureKeys + ScreenBackground.keys
                 ForEach(settings.filter { !visibleKeys.contains($0.id) }, content: configurableRow)
             }
@@ -421,7 +429,7 @@ struct SettingsPage: View {
         ForEach(Array(["Outer Right", "Inner", "Outer Left"].enumerated()), id: \.offset) {
             index, title in
             let prefix = "camera_\(index)_"
-            Section(title) {
+            Section(L10n.text(title)) {
                 Picker(
                     "Source",
                     selection: Binding(
@@ -550,8 +558,10 @@ struct SystemFilesView: View {
     var body: some View {
         Form {
             Section("System Software") {
-                LabeledContent("Old Nintendo 3DS", value: oldInstalled ? "Installed" : "Incomplete")
-                LabeledContent("New Nintendo 3DS", value: newInstalled ? "Installed" : "Incomplete")
+                LabeledContent(
+                    "Old Nintendo 3DS", value: L10n.text(oldInstalled ? "Installed" : "Incomplete"))
+                LabeledContent(
+                    "New Nintendo 3DS", value: L10n.text(newInstalled ? "Installed" : "Incomplete"))
                 Picker("Console Model", selection: $new3DS) {
                     Text("Old Nintendo 3DS").tag(false)
                     Text("New Nintendo 3DS").tag(true)
@@ -560,11 +570,11 @@ struct SystemFilesView: View {
                     .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
                 Button("Import from 3DS", systemImage: "square.and.arrow.down") {
                     guard let endpoint = articEndpoint(address) else {
-                        failure = "Enter the address shown on your 3DS."
+                        failure = L10n.text("Enter the address shown on your 3DS.")
                         return
                     }
                     let scheme = new3DS ? "articinin://" : "articinio://"
-                    model.launchSpecial(scheme + endpoint, title: "System Setup")
+                    model.launchSpecial(scheme + endpoint, title: L10n.text("System Setup"))
                 }
                 .disabled(address.isEmpty || model.operation != nil)
             }
@@ -577,14 +587,14 @@ struct SystemFilesView: View {
                                 "Taiwan",
                             ]
                             .enumerated()), id: \.offset
-                    ) { index, name in Text(name).tag(index) }
+                    ) { index, name in Text(L10n.text(name)).tag(index) }
                 }
                 Button("Open HOME Menu", systemImage: "house") {
                     let path = model.core.homeMenuPath(region)
                     if path.isEmpty {
-                        failure = "Install the system files for this region first."
+                        failure = L10n.text("Install the system files for this region first.")
                     } else {
-                        model.launchSpecial(path, title: "Nintendo 3DS HOME Menu")
+                        model.launchSpecial(path, title: L10n.text("Nintendo 3DS HOME Menu"))
                     }
                 }
             }
@@ -601,7 +611,7 @@ struct SystemFilesView: View {
         .task { refresh() }
         .onChange(of: model.game?.id) { _, value in if value == nil { refresh() } }
         .confirmationDialog(
-            confirmation == .unlink ? "Unlink the console?" : "Remove system files?",
+            L10n.text(confirmation == .unlink ? "Unlink the console?" : "Remove system files?"),
             isPresented: Binding(
                 get: { confirmation != nil }, set: { if !$0 { confirmation = nil } }),
             titleVisibility: .visible

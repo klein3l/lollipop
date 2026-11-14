@@ -53,7 +53,8 @@ struct OptionsView: View {
                 }
                 NavigationLink {
                     FolderContents(
-                        folder: GameFolder(name: "Lollipop Data", url: model.core.dataDirectory))
+                        folder: GameFolder(
+                            name: L10n.text("Lollipop Data"), url: model.core.dataDirectory))
                 } label: {
                     row("Lollipop Data", "externaldrive", "Browse, import, and share emulator data")
                 }
@@ -122,8 +123,8 @@ struct SettingsNavigationLabel: View {
                 .background(.tint.opacity(0.13), in: .rect(cornerRadius: 10))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
-                Text(title).foregroundStyle(.primary)
-                Text(subtitle).font(.subheadline).foregroundStyle(.secondary)
+                Text(L10n.text(title)).foregroundStyle(.primary)
+                Text(L10n.text(subtitle)).font(.subheadline).foregroundStyle(.secondary)
             }
             .fixedSize(horizontal: false, vertical: true)
         }
@@ -140,7 +141,8 @@ struct GameFoldersView: View {
             Section("Imported Applications") {
                 NavigationLink {
                     FolderContents(
-                        folder: GameFolder(name: "Imported Applications", url: model.gameDirectory))
+                        folder: GameFolder(
+                            name: L10n.text("Imported Applications"), url: model.gameDirectory))
                 } label: {
                     Label("On My Device", systemImage: "iphone")
                 }
@@ -148,7 +150,8 @@ struct GameFoldersView: View {
             Section("Linked Folders") {
                 ForEach(model.folderBookmarks, id: \.self) { data in
                     Label(
-                        model.resolveFolder(data)?.lastPathComponent ?? "Folder Unavailable",
+                        model.resolveFolder(data)?.lastPathComponent
+                            ?? L10n.text("Folder Unavailable"),
                         systemImage: "folder"
                     )
                     .swipeActions {
@@ -194,7 +197,9 @@ struct AppearanceSettings: View {
                                         }
                                     }
                                 Text(
-                                    theme.rawValue == "Lollipop Orange" ? "Orange" : theme.rawValue
+                                    L10n.text(
+                                        theme.rawValue == "Lollipop Orange"
+                                            ? "Orange" : theme.rawValue)
                                 )
                                 .font(.caption.weight(.semibold)).foregroundStyle(.primary)
                                 .lineLimit(1).minimumScaleFactor(0.8)
@@ -212,7 +217,7 @@ struct AppearanceSettings: View {
                             .contentShape(.rect)
                         }
                         .buttonStyle(.plain)
-                        .accessibilityLabel(theme.rawValue)
+                        .accessibilityLabel(L10n.text(theme.rawValue))
                         .accessibilityAddTraits(selected ? .isSelected : [])
                     }
                 }
@@ -318,7 +323,7 @@ struct AboutView: View {
                         Label("Privacy Policy", systemImage: "hand.raised")
                     }
                 }
-                if let policy = Bundle.main.url(forResource: "Privacy", withExtension: "md"),
+                if let policy = Bundle.main.url(forResource: "Privacy", withExtension: "txt"),
                     let text = try? String(contentsOf: policy, encoding: .utf8)
                 {
                     NavigationLink {

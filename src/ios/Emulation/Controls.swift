@@ -14,8 +14,15 @@ enum PadButton: Int, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .gpio14: "GPIO 14"
+        case .up: L10n.text("Up")
+        case .down: L10n.text("Down")
+        case .left: L10n.text("Left")
+        case .right: L10n.text("Right")
         case .zl, .zr: String(describing: self).uppercased()
-        case .debug, .start, .select, .home, .power: String(describing: self).capitalized
+        // These names are printed on the 3DS buttons, as in Android's non-translatable labels.
+        case .start: "Start"
+        case .select: "Select"
+        case .debug, .home, .power: L10n.text(String(describing: self).capitalized)
         default: String(describing: self).uppercased()
         }
     }
@@ -336,14 +343,14 @@ final class PlayerInput {
 
 struct ControllerSettings: View {
     @State private var controllers = GCController.controllers().map {
-        $0.vendorName ?? "Controller"
+        $0.vendorName ?? L10n.text("Controller")
     }
     @State private var mapping =
         UserDefaults.standard.dictionary(forKey: "controllerMapping") as? [String: String] ?? [:]
     @AppStorage("swapSticks") private var swapSticks = false
 
     private var sources: [(String, String)] {
-        [("Unassigned", "none")] + GamepadInput.allCases.map { ($0.title, $0.source) }
+        [(L10n.text("Unassigned"), "none")] + GamepadInput.allCases.map { ($0.title, $0.source) }
     }
 
     var body: some View {
@@ -385,7 +392,8 @@ struct ControllerSettings: View {
                             }
                         )
                     ) {
-                        ForEach(sources, id: \.1) { title, code in Text(title).tag(code) }
+                        ForEach(sources, id: \.1) { title, code in Text(title).tag(code)
+                        }
                     }
                 }
                 Button("Restore Default Mapping") {
@@ -406,7 +414,7 @@ struct ControllerSettings: View {
     }
 
     private func update() {
-        controllers = GCController.controllers().map { $0.vendorName ?? "Controller" }
+        controllers = GCController.controllers().map { $0.vendorName ?? L10n.text("Controller") }
     }
 }
 
@@ -546,7 +554,7 @@ struct TouchOverlay: View {
                         if !comboButtons.isEmpty && visible("combo") {
                             let factor = OverlayControls.scale("combo", data: controlScales)
                             movable("combo") {
-                                PadKey(title: "Combo", width: 56) {
+                                PadKey(title: L10n.text("Combo"), width: 56) {
                                     input.combo($0 ? comboButtons : [])
                                 }
                                 .scaleEffect(factor).frame(width: 56 * factor, height: 33 * factor)
@@ -695,7 +703,9 @@ private struct PadKey: View {
                 Image(systemName: icon).font(.caption.bold())
             } else {
                 Text(title).font(
-                    .system(size: width == 41 ? 17 : 11, weight: .semibold, design: .rounded))
+                    .system(size: width == 41 ? 17 : 11, weight: .semibold, design: .rounded)
+                )
+                .lineLimit(1).minimumScaleFactor(0.6)
             }
         }
         .foregroundStyle(.white)
@@ -798,7 +808,7 @@ private struct StickView: View {
                     action(SIMD2(Float(x / radius), Float(-y / radius)))
                 }
             }
-            .accessibilityLabel(label)
+            .accessibilityLabel(L10n.text(label))
     }
 }
 

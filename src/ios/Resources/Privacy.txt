@@ -1,4 +1,4 @@
-# Privacy in Lollipop
+Privacy in Lollipop
 
 Your game files, saves, settings, camera frames, microphone samples, and controller input are processed on your device. Lollipop does not include advertising or a developer analytics service.
 
