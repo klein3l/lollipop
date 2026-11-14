@@ -84,6 +84,22 @@ struct EmulationView: View {
     }
 
     var body: some View {
+        presentedContent
+            .fileImporter(
+                isPresented: $amiiboImport, allowedContentTypes: [.data],
+                onCompletion: importAmiibo
+            )
+            .alert(
+                "Lollipop",
+                isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } })
+            ) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(failure ?? "")
+            }
+    }
+
+    private var emulationContent: some View {
         GeometryReader { geometry in
             let landscape = geometry.size.width > geometry.size.height
             let background = UIColor(cgColor: ScreenBackground(value: preferences.value).color)
@@ -163,113 +179,119 @@ struct EmulationView: View {
                 }
             }
         }
-        .coordinateSpace(name: "emulation")
-        .onPreferenceChange(EmulationToolbarTouchRegions.self) { toolbarTouchRegions = $0 }
-        .onGeometryChange(for: Bool.self) {
-            $0.size.height > $0.size.width
-        } action: {
-            isPortrait = $0
-        }
-        .background {
-            ExternalDisplayRegistration(enabled: started && !ending && externalLayout != 0)
-        }
-        .preferredColorScheme(.dark)
-        .statusBarHidden()
-        .onChange(of: scenePhase) { _, _ in updatePause() }
-        .onChange(of: hasPanel) { _, shown in
-            if shown { releaseTouch() }
-        }
-        .onChange(of: pausesForPanel) { _, _ in updatePause() }
-        .onChange(of: gameplayEnabled) { _, enabled in input?.gameplayEnabled = enabled }
-        .onChange(of: model.settings.revision) { _, _ in synchronizeSavedSettings() }
-        .onChange(of: model.multiplayer.isJoined) { _, _ in updatePause() }
-        .onChange(of: overlay) { _, _ in input?.releaseTouch() }
-        .onChange(of: haptics) { _, enabled in input?.touchHaptics = enabled }
-        .onChange(of: preferences.value("motion_controls", fallback: true)) { _, enabled in
-            input?.setMotionEnabled(enabled)
-        }
-        .onChange(of: touchscreen) { _, enabled in if !enabled { releaseTouch() } }
-        .onDisappear {
-            guard !hasPanel, !amiiboImport else { return }
-            input?.stop()
-            if booted && !ending { model.core.stop() }
-        }
-        .task(id: message?.id) {
-            guard let id = message?.id else { return }
-            do { try await Task.sleep(for: .seconds(2)) } catch { return }
-            if message?.id == id { message = nil }
-        }
-        .sheet(item: $page) { page in
-            NavigationStack {
-                switch page {
-                case .settings: quickSettings
-                case .globalSettings: savedSettings(game: nil)
-                case .gameSettings: savedSettings(game: gameID)
-                case .controllers: ControllerSettings().toolbar { doneButton }
-                case .hotkeys: ControllerHotkeySettings().toolbar { doneButton }
-                case .load, .save: StateSlots(core: model.core, save: page == .save)
-                case .cheats:
-                    if let game = request.game { CheatsView(model: model, titleID: game.titleID) }
-                case .overlay: overlaySettings
-                case .netplay: NetplayView(model: model)
-                case .airplay: airPlaySettings
-                }
+    }
+
+    private var observedContent: some View {
+        emulationContent
+            .coordinateSpace(name: "emulation")
+            .onPreferenceChange(EmulationToolbarTouchRegions.self) { toolbarTouchRegions = $0 }
+            .onGeometryChange(for: Bool.self) {
+                $0.size.height > $0.size.width
+            } action: {
+                isPortrait = $0
             }
-            .presentationDragIndicator(.visible)
-            .appAppearance(model.appearance)
-        }
-        .sheet(item: $snapshot) { snapshot in
-            NavigationStack {
-                VStack(spacing: 18) {
-                    if let image = UIImage(contentsOfFile: snapshot.url.path) {
-                        Image(uiImage: image).resizable().scaledToFit()
-                    }
-                    ShareLink(item: snapshot.url) {
-                        Label("Share Screenshot", systemImage: "square.and.arrow.up")
-                    }
-                    .buttonStyle(.glassProminent)
-                }
-                .padding()
-                .navigationTitle("Screenshot")
-                .toolbar { Button("Done") { self.snapshot = nil } }
+            .background {
+                ExternalDisplayRegistration(enabled: started && !ending && externalLayout != 0)
+            }
+            .preferredColorScheme(.dark)
+            .statusBarHidden()
+            .onChange(of: scenePhase) { _, _ in updatePause() }
+            .onChange(of: hasPanel) { _, shown in
+                if shown { releaseTouch() }
+            }
+            .onChange(of: pausesForPanel) { _, _ in updatePause() }
+            .onChange(of: gameplayEnabled) { _, enabled in input?.gameplayEnabled = enabled }
+            .onChange(of: model.settings.revision) { _, _ in synchronizeSavedSettings() }
+            .onChange(of: model.multiplayer.isJoined) { _, _ in updatePause() }
+            .onChange(of: overlay) { _, _ in input?.releaseTouch() }
+            .onChange(of: haptics) { _, enabled in input?.touchHaptics = enabled }
+            .onChange(of: preferences.value("motion_controls", fallback: true)) { _, enabled in
+                input?.setMotionEnabled(enabled)
+            }
+            .onChange(of: touchscreen) { _, enabled in if !enabled { releaseTouch() } }
+            .onDisappear {
+                guard !hasPanel, !amiiboImport else { return }
+                input?.stop()
+                if booted && !ending { model.core.stop() }
+            }
+            .task(id: message?.id) {
+                guard let id = message?.id else { return }
+                do { try await Task.sleep(for: .seconds(2)) } catch { return }
+                if message?.id == id { message = nil }
+            }
+    }
+
+    private var presentedContent: some View {
+        observedContent
+            .sheet(item: $page, content: emulationPanel)
+            .sheet(item: $snapshot, content: screenshotPanel)
+            .confirmationDialog(
+                "Quit this game?", isPresented: $confirmStop, titleVisibility: .visible
+            ) {
+                Button("Quit Game", role: .destructive) { stop() }
+            }
+            .confirmationDialog(
+                "Load Quick Save?", isPresented: $confirmQuickLoad, titleVisibility: .visible
+            ) {
+                Button("Load Quick Save", role: .destructive) { quickState(save: false) }
+            } message: {
+                Text("The game will return to the last quick save.")
+            }
+            .confirmationDialog(
+                "Restart this game?", isPresented: $confirmRestart, titleVisibility: .visible
+            ) {
+                Button("Restart Game", role: .destructive) { restartGame() }
+            } message: {
+                Text("Unsaved progress will be lost. All saved settings will apply.")
+            }
+    }
+
+    private func emulationPanel(_ page: Page) -> some View {
+        NavigationStack {
+            switch page {
+            case .settings: quickSettings
+            case .globalSettings: savedSettings(game: nil)
+            case .gameSettings: savedSettings(game: gameID)
+            case .controllers: ControllerSettings().toolbar { doneButton }
+            case .hotkeys: ControllerHotkeySettings().toolbar { doneButton }
+            case .load, .save: StateSlots(core: model.core, save: page == .save)
+            case .cheats:
+                if let game = request.game { CheatsView(model: model, titleID: game.titleID) }
+            case .overlay: overlaySettings
+            case .netplay: NetplayView(model: model)
+            case .airplay: airPlaySettings
             }
         }
-        .confirmationDialog("Quit this game?", isPresented: $confirmStop, titleVisibility: .visible)
-        {
-            Button("Quit Game", role: .destructive) { stop() }
-        }
-        .confirmationDialog(
-            "Load Quick Save?", isPresented: $confirmQuickLoad, titleVisibility: .visible
-        ) {
-            Button("Load Quick Save", role: .destructive) { quickState(save: false) }
-        } message: {
-            Text("The game will return to the last quick save.")
-        }
-        .confirmationDialog(
-            "Restart this game?", isPresented: $confirmRestart, titleVisibility: .visible
-        ) {
-            Button("Restart Game", role: .destructive) { restartGame() }
-        } message: {
-            Text("Unsaved progress will be lost. All saved settings will apply.")
-        }
-        .fileImporter(isPresented: $amiiboImport, allowedContentTypes: [.data]) { result in
-            do {
-                let url = try result.get()
-                let access = url.startAccessingSecurityScopedResource()
-                model.core.amiibo(url.path) { error in
-                    if access { url.stopAccessingSecurityScopedResource() }
-                    failure = error
+        .presentationDragIndicator(.visible)
+        .appAppearance(model.appearance)
+    }
+
+    private func screenshotPanel(_ snapshot: Screenshot) -> some View {
+        NavigationStack {
+            VStack(spacing: 18) {
+                if let image = UIImage(contentsOfFile: snapshot.url.path) {
+                    Image(uiImage: image).resizable().scaledToFit()
                 }
-            } catch { failure = error.localizedDescription }
+                ShareLink(item: snapshot.url) {
+                    Label("Share Screenshot", systemImage: "square.and.arrow.up")
+                }
+                .buttonStyle(.glassProminent)
+            }
+            .padding()
+            .navigationTitle("Screenshot")
+            .toolbar { Button("Done") { self.snapshot = nil } }
         }
-        .alert(
-            "Lollipop",
-            isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } })
-        ) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(failure ?? "")
-        }
+    }
+
+    private func importAmiibo(_ result: Result<URL, Error>) {
+        do {
+            let url = try result.get()
+            let access = url.startAccessingSecurityScopedResource()
+            model.core.amiibo(url.path) { error in
+                if access { url.stopAccessingSecurityScopedResource() }
+                failure = error
+            }
+        } catch { failure = error.localizedDescription }
     }
 
     private var toolbar: some View {
