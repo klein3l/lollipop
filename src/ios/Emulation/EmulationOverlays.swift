@@ -132,12 +132,16 @@ struct EmulationPerformanceBadge: View {
             options.background ? .regular.tint(.black.opacity(0.5)) : .identity,
             in: .rect(cornerRadius: 10)
         )
-        .task {
-            // Telemetry updates belong to this badge, not to the screen which hosts the menu.
-            while !Task.isCancelled {
-                metrics = await core.performance()
-                do { try await Task.sleep(for: .seconds(1)) } catch { return }
-            }
+        .task { await updateMetrics() }
+    }
+
+    private func updateMetrics() async {
+        // Telemetry updates belong to this badge, not to the screen which hosts the menu.
+        while !Task<Never, Never>.isCancelled {
+            metrics = await core.performance()
+            do {
+                try await Task<Never, Never>.sleep(nanoseconds: 1_000_000_000)
+            } catch { return }
         }
     }
 }

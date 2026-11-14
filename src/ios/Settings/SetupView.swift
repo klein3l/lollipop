@@ -155,15 +155,10 @@ struct SetupView: View {
         .onChange(of: scenePhase) { _, value in
             if value == .active { Task { await refreshPermissions() } }
         }
-        .fileImporter(isPresented: $selectingApplications, allowedContentTypes: [.folder]) {
-            result in
-            do {
-                try model.addApplicationsFolder(result.get())
-                if model.setupComplete { model.refresh() }
-            } catch {
-                alert = SetupAlert(title: "Invalid Selection", message: error.localizedDescription)
-            }
-        }
+        .fileImporter(
+            isPresented: $selectingApplications, allowedContentTypes: [.folder],
+            onCompletion: selectApplicationsFolder
+        )
         .alert(item: $alert) { item in
             switch item.action {
             case .message:
@@ -191,6 +186,15 @@ struct SetupView: View {
 
     private var applicationsSelected: Bool {
         model.folderBookmarks.contains { model.resolveFolder($0) != nil }
+    }
+
+    private func selectApplicationsFolder(_ result: Result<URL, Error>) {
+        do {
+            try model.addApplicationsFolder(result.get())
+            if model.setupComplete { model.refresh() }
+        } catch {
+            alert = SetupAlert(title: "Invalid Selection", message: error.localizedDescription)
+        }
     }
 
     private func setupRow(

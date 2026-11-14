@@ -101,124 +101,186 @@ struct EmulationView: View {
 
     private var emulationContent: some View {
         GeometryReader { geometry in
-            let landscape = geometry.size.width > geometry.size.height
-            let background = UIColor(cgColor: ScreenBackground(value: preferences.value).color)
-            let renderScale = DisplayRenderScale(setting: preferences.value(DisplayRenderScale.key))
-            ZStack {
-                Color(uiColor: background).ignoresSafeArea()
-                VStack(spacing: 0) {
-                    MetalSurface(
-                        background: background, renderScale: renderScale,
-                        toolbarTouchRegions: toolbarTouchRegions.map {
-                            $0.offsetBy(dx: -surfaceFrame.minX, dy: -surfaceFrame.minY)
-                        }, onSize: surfaceReady
-                    ) { point, phase in
-                        if (touchscreen && gameplayEnabled) || phase == 2 {
-                            model.core.touch(point, phase: phase)
-                        }
-                    }
-                    .frame(height: geometry.size.height * (landscape || !overlay ? 1 : 0.62))
-                    .onGeometryChange(for: CGRect.self) {
-                        $0.frame(in: .named("emulation"))
-                    } action: {
-                        surfaceFrame = $0
-                    }
-                    if !landscape && overlay { Spacer(minLength: 0) }
+            emulationLayers(size: geometry.size)
+                .overlay(alignment: performanceAlignment) { performanceBadge }
+                .overlay(alignment: .top) {
+                    toolbar.padding(.horizontal, 12).padding(.top, 6).zIndex(1)
                 }
-                if started, overlay, let input {
-                    TouchOverlay(
-                        input: input, landscape: landscape, opacity: opacity, scale: scale,
-                        showNewControls: new3DS, editing: editingControls, dpadSliding: dpadSliding,
-                        relativeCirclePad: preferences.value(
-                            "relative_circle_pad", fallback: false),
-                        hiddenControls: Set(hiddenGroups.split(separator: ",").map(String.init)),
-                        comboButtons: Set(
-                            (preferences.value("combo_buttons") as? [Int] ?? [])
-                                .compactMap(PadButton.init(rawValue:)))
-                    )
-                    .frame(
-                        height: landscape
-                            ? geometry.size.height * 0.92 : geometry.size.height * 0.55
-                    )
-                    .frame(maxHeight: .infinity, alignment: .bottom)
-                }
-                if !started || ending {
-                    ProgressView(
-                        ending ? L10n.text("Closing…") : L10n.format("Starting %@…", request.title)
-                    )
-                    .tint(.white)
-                    .padding(20)
-                    .glassEffect(
-                        .regular.tint(.black.opacity(0.45)), in: .rect(cornerRadius: 18))
-                }
-            }
-            .overlay(alignment: performanceAlignment) {
-                if stats && started {
-                    EmulationPerformanceBadge(
-                        core: model.core,
-                        options: PerformanceBadgeOptions(preferences: preferences),
-                        usesArticBase: request.path.hasPrefix("artic")
-                    )
-                    .padding(.horizontal, 10)
-                    .padding(.top, performanceAlignment.vertical == .top ? 52 : 0)
-                    .padding(.bottom, 10)
-                    .allowsHitTesting(false)
-                }
-            }
-            .overlay(alignment: .top) {
-                toolbar.padding(.horizontal, 12).padding(.top, 6).zIndex(1)
-            }
-            .overlay(alignment: .bottom) {
-                if let message {
-                    Label(message.text, systemImage: "checkmark.circle.fill")
-                        .font(.subheadline.weight(.semibold))
-                        .padding(.horizontal, 16).padding(.vertical, 10)
-                        .glassEffect(.regular.tint(.black.opacity(0.45)), in: .capsule)
-                        .padding(.bottom, 18)
-                        .allowsHitTesting(false)
-                }
-            }
+                .overlay(alignment: .bottom) { sessionNotice }
         }
     }
 
-    private var observedContent: some View {
+    private func emulationLayers(size: CGSize) -> some View {
+        let landscape: Bool = size.width > size.height
+        let background = UIColor(cgColor: ScreenBackground(value: preferences.value).color)
+        let renderScale = DisplayRenderScale(setting: preferences.value(DisplayRenderScale.key))
+        return ZStack {
+            Color(uiColor: background).ignoresSafeArea()
+            gameSurface(
+                size: size, landscape: landscape, background: background, renderScale: renderScale)
+            if started, overlay, let input {
+                touchControls(input: input, size: size, landscape: landscape)
+            }
+            if !started || ending { loadingIndicator }
+        }
+    }
+
+    private func gameSurface(
+        size: CGSize, landscape: Bool, background: UIColor, renderScale: DisplayRenderScale
+    ) -> some View {
+        let surfaceHeight: CGFloat = size.height * (landscape || !overlay ? 1 : 0.62)
+        return VStack(spacing: 0) {
+            MetalSurface(
+                background: background, renderScale: renderScale,
+                toolbarTouchRegions: surfaceToolbarRegions,
+                onSize: surfaceReady, touch: handleScreenTouch
+            )
+            .frame(height: surfaceHeight)
+            .onGeometryChange(for: CGRect.self) {
+                $0.frame(in: .named("emulation"))
+            } action: { frame in
+                surfaceFrame = frame
+            }
+            if !landscape && overlay { Spacer(minLength: 0) }
+        }
+    }
+
+    private var surfaceToolbarRegions: [CGRect] {
+        toolbarTouchRegions.map { region in
+            region.offsetBy(dx: -surfaceFrame.minX, dy: -surfaceFrame.minY)
+        }
+    }
+
+    private func handleScreenTouch(_ point: CGPoint, _ phase: Int) {
+        if (touchscreen && gameplayEnabled) || phase == 2 {
+            model.core.touch(point, phase: phase)
+        }
+    }
+
+    private func touchControls(input: PlayerInput, size: CGSize, landscape: Bool) -> some View {
+        let hidden: Set<String> = Set(hiddenGroups.split(separator: ",").map(String.init))
+        let selected: [Int] = preferences.value("combo_buttons") as? [Int] ?? []
+        let combo: Set<PadButton> = Set(selected.compactMap(PadButton.init(rawValue:)))
+        let relativeCenter: Bool = preferences.value("relative_circle_pad", fallback: false)
+        let height: CGFloat = size.height * (landscape ? 0.92 : 0.55)
+        return TouchOverlay(
+            input: input, landscape: landscape, opacity: opacity, scale: scale,
+            showNewControls: new3DS, editing: editingControls, dpadSliding: dpadSliding,
+            relativeCirclePad: relativeCenter, hiddenControls: hidden, comboButtons: combo
+        )
+        .frame(height: height)
+        .frame(maxHeight: .infinity, alignment: .bottom)
+    }
+
+    private var loadingIndicator: some View {
+        let title: String =
+            ending ? L10n.text("Closing…") : L10n.format("Starting %@…", request.title)
+        return ProgressView(title)
+            .tint(.white)
+            .padding(20)
+            .glassEffect(.regular.tint(.black.opacity(0.45)), in: .rect(cornerRadius: 18))
+    }
+
+    @ViewBuilder private var performanceBadge: some View {
+        if stats && started {
+            EmulationPerformanceBadge(
+                core: model.core,
+                options: PerformanceBadgeOptions(preferences: preferences),
+                usesArticBase: request.path.hasPrefix("artic")
+            )
+            .padding(.horizontal, 10)
+            .padding(.top, performanceAlignment.vertical == .top ? 52 : 0)
+            .padding(.bottom, 10)
+            .allowsHitTesting(false)
+        }
+    }
+
+    @ViewBuilder private var sessionNotice: some View {
+        if let message {
+            Label(message.text, systemImage: "checkmark.circle.fill")
+                .font(.subheadline.weight(.semibold))
+                .padding(.horizontal, 16).padding(.vertical, 10)
+                .glassEffect(.regular.tint(.black.opacity(0.45)), in: .capsule)
+                .padding(.bottom, 18)
+                .allowsHitTesting(false)
+        }
+    }
+
+    private var displayContent: some View {
         emulationContent
             .coordinateSpace(name: "emulation")
-            .onPreferenceChange(EmulationToolbarTouchRegions.self) { toolbarTouchRegions = $0 }
+            .onPreferenceChange(EmulationToolbarTouchRegions.self) { regions in
+                toolbarTouchRegions = regions
+            }
             .onGeometryChange(for: Bool.self) {
                 $0.size.height > $0.size.width
-            } action: {
-                isPortrait = $0
+            } action: { portrait in
+                isPortrait = portrait
             }
             .background {
                 ExternalDisplayRegistration(enabled: started && !ending && externalLayout != 0)
             }
             .preferredColorScheme(.dark)
             .statusBarHidden()
-            .onChange(of: scenePhase) { _, _ in updatePause() }
-            .onChange(of: hasPanel) { _, shown in
+    }
+
+    // Opaque view boundaries keep each observer group small for older Swift type checkers.
+    private var playbackObservedContent: some View {
+        displayContent
+            .onChange(of: scenePhase) { (_: ScenePhase, _: ScenePhase) in updatePause() }
+            .onChange(of: hasPanel) { (_: Bool, shown: Bool) in
                 if shown { releaseTouch() }
             }
-            .onChange(of: pausesForPanel) { _, _ in updatePause() }
-            .onChange(of: gameplayEnabled) { _, enabled in input?.gameplayEnabled = enabled }
-            .onChange(of: model.settings.revision) { _, _ in synchronizeSavedSettings() }
-            .onChange(of: model.multiplayer.isJoined) { _, _ in updatePause() }
-            .onChange(of: overlay) { _, _ in input?.releaseTouch() }
-            .onChange(of: haptics) { _, enabled in input?.touchHaptics = enabled }
-            .onChange(of: preferences.value("motion_controls", fallback: true)) { _, enabled in
+            .onChange(of: pausesForPanel) { (_: Bool, _: Bool) in updatePause() }
+            .onChange(of: gameplayEnabled) { (_: Bool, enabled: Bool) in
+                input?.gameplayEnabled = enabled
+            }
+    }
+
+    private var settingsObservedContent: some View {
+        playbackObservedContent
+            .onChange(of: model.settings.revision) { (_: Int, _: Int) in synchronizeSavedSettings()
+            }
+            .onChange(of: model.multiplayer.isJoined) { (_: Bool, _: Bool) in updatePause() }
+            .onChange(of: overlay) { (_: Bool, _: Bool) in input?.releaseTouch() }
+            .onChange(of: haptics) { (_: Bool, enabled: Bool) in input?.touchHaptics = enabled }
+    }
+
+    private var motionControlsEnabled: Bool {
+        preferences.value("motion_controls", fallback: true)
+    }
+
+    private var inputObservedContent: some View {
+        settingsObservedContent
+            .onChange(of: motionControlsEnabled) { (_: Bool, enabled: Bool) in
                 input?.setMotionEnabled(enabled)
             }
-            .onChange(of: touchscreen) { _, enabled in if !enabled { releaseTouch() } }
-            .onDisappear {
-                guard !hasPanel, !amiiboImport else { return }
-                input?.stop()
-                if booted && !ending { model.core.stop() }
+            .onChange(of: touchscreen) { (_: Bool, enabled: Bool) in
+                if !enabled { releaseTouch() }
             }
-            .task(id: message?.id) {
-                guard let id = message?.id else { return }
-                do { try await Task.sleep(for: .seconds(2)) } catch { return }
-                if message?.id == id { message = nil }
-            }
+    }
+
+    private var sessionMessageID: UUID? { message?.id }
+
+    private var observedContent: some View {
+        inputObservedContent
+            .onDisappear(perform: sessionDidDisappear)
+            .task(id: sessionMessageID) { await dismissSessionMessage() }
+    }
+
+    private func sessionDidDisappear() {
+        guard !hasPanel, !amiiboImport else { return }
+        input?.stop()
+        if booted && !ending { model.core.stop() }
+    }
+
+    private func dismissSessionMessage() async {
+        guard let activeMessage: SessionMessage = message else { return }
+        do {
+            try await Task<Never, Never>.sleep(nanoseconds: 2_000_000_000)
+        } catch { return }
+        guard let currentMessage: SessionMessage = message else { return }
+        if currentMessage.id == activeMessage.id { message = nil }
     }
 
     private var presentedContent: some View {
@@ -954,7 +1016,7 @@ private struct StateSlots: View {
         .overlay { if busy { ProgressView().padding(20).glassEffect(.regular) } }
         .navigationTitle(L10n.text(save ? "Save State" : "Load State"))
         .toolbar { Button("Close", systemImage: "xmark") { dismiss() } }
-        .task { dates = await core.stateSlots() }
+        .task { await refreshSlots() }
         .confirmationDialog(
             "Overwrite this save state?",
             isPresented: Binding(
@@ -971,6 +1033,10 @@ private struct StateSlots: View {
         } message: {
             Text(failure ?? "")
         }
+    }
+
+    private func refreshSlots() async {
+        dates = await core.stateSlots()
     }
 
     private func choose(_ slot: Int) {

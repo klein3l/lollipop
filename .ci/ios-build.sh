@@ -21,6 +21,7 @@ cmake -S . -B "$build" -G Ninja \
   -DLOLLIPOP_SOURCE_URL="${LOLLIPOP_SOURCE_URL:-}" \
   -DLOLLIPOP_SUPPORT_URL="${LOLLIPOP_SUPPORT_URL:-}" \
   -DLOLLIPOP_PRIVACY_URL="${LOLLIPOP_PRIVACY_URL:-}"
+cmake --build "$build" --target lollipop-ios-ui
 cmake --build "$build" --target lollipop-ios
 python3 tools/ios/package.py "$build/bin/Release/Lollipop.app" \
   --sdk "$sdk" --channel "$channel" --version "$version" --output artifacts

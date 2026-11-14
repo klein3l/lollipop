@@ -224,13 +224,8 @@ struct FolderContents: View {
         }
         .fileImporter(
             isPresented: $importing, allowedContentTypes: [.data, .folder],
-            allowsMultipleSelection: true
-        ) {
-            do {
-                for url in try $0.get() { _ = try AppModel.copyToLibrary(url, folder: folder.url) }
-                load()
-            } catch { self.error = error.localizedDescription }
-        }
+            allowsMultipleSelection: true, onCompletion: importFiles
+        )
         .alert(
             "Import Failed",
             isPresented: Binding(
@@ -242,6 +237,13 @@ struct FolderContents: View {
             Text(error ?? "")
         }
         .task { load() }
+    }
+
+    private func importFiles(_ result: Result<[URL], Error>) {
+        do {
+            for url in try result.get() { _ = try AppModel.copyToLibrary(url, folder: folder.url) }
+            load()
+        } catch { self.error = error.localizedDescription }
     }
 
     private func load() {

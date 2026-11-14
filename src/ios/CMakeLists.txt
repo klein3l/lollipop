@@ -80,6 +80,7 @@ add_custom_command(OUTPUT "${swift_object}"
         -import-objc-header "${bridge}" -emit-object -o "${swift_object}" ${swift_sources}
     DEPENDS ${swift_sources} ${bridge_headers}
     VERBATIM)
+add_custom_target(lollipop-ios-ui DEPENDS "${swift_object}")
 set_source_files_properties("${swift_object}" PROPERTIES EXTERNAL_OBJECT TRUE GENERATED TRUE)
 set(brand "${CMAKE_CURRENT_SOURCE_DIR}/Resources/azahar.png")
 set(license "${PROJECT_SOURCE_DIR}/LICENSE.txt")
